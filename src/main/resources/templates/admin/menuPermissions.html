@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">Menu Permissions</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .pagination-info {
+            color: #666;
+            font-size: 14px;
+        }
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .page-size-selector select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .pagination {
+            margin: 0;
+        }
+        .pagination .page-link {
+            color: #348fe2;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            margin: 0 2px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .pagination .page-link:hover {
+            background-color: #348fe2;
+            color: white;
+            border-color: #348fe2;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #348fe2;
+            border-color: #348fe2;
+            color: white;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #ccc;
+            pointer-events: none;
+        }
+        .invalid-feedback {
+            display: block;
+            color: #dc3545;
+            font-size: 0.875em;
+            margin-top: 0.25rem;
+        }
+        .is-invalid {
+            border-color: #dc3545 !important;
+        }
+        .permission-checkboxes {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+        .permission-checkboxes .form-check {
+            margin-bottom: 10px;
+            padding: 8px;
+            background-color: white;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+        .permission-checkboxes .form-check:hover {
+            border-color: #348fe2;
+            box-shadow: 0 2px 4px rgba(52, 143, 226, 0.1);
+        }
+        .permission-checkboxes .form-check-input:checked {
+            background-color: #348fe2;
+            border-color: #348fe2;
+        }
+        .permission-warning {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: none;
+        }
+        .permission-warning.show {
+            display: block;
+        }
+        .role-select-container {
+            position: relative;
+        }
+        .role-count-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background-color: #348fe2;
+            color: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .role-count-badge.show {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i> Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin}">Admin</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin/menus}">Menus</a></li>
+            <li class="breadcrumb-item active">Permissions</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header">Menu Permissions Management</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="panel panel-inverse" data-sortable-id="table-basic-5">
+                    <!-- BEGIN panel-heading -->
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title">Menu Permissions List</h4>
+                        <div class="panel-heading-btn">
+                            <a th:href="@{/admin/menus}" class="btn btn-secondary btn-sm me-2">
+                                <i class="fas fa-arrow-left"></i> Back to Menus
+                            </a>
+                            <!-- Only show Assign button if user has CREATE permission -->
+                            <button th:if="${permissions.canCreate}"
+                                    class="btn btn-primary btn-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#assignPermissionsModal"
+                                    onclick="resetForm()">
+                                <i class="fas fa-plus-circle"></i> Assign New Permissions
+                            </button>
+                        </div>
+                    </div>
+                    <!-- END panel-heading -->
+
+                    <!-- BEGIN panel-body -->
+                    <div class="panel-body">
+                        <!-- Alert Messages -->
+                        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle"></i> <span th:text="${successMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- Search Form -->
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <form th:action="@{/admin/menus/menuPermissions}" method="get" class="row g-3 align-items-center">
+                                    <div class="col-auto" style="flex-grow: 1;">
+                                        <input type="text" name="query" class="form-control"
+                                               placeholder="Search by Menu or Role name"
+                                               th:value="${query}">
+                                    </div>
+                                    <div class="col-auto">
+                                        <button class="btn btn-primary" type="submit">
+                                            <i class="fas fa-search"></i> Search
+                                        </button>
+                                    </div>
+                                    <div class="col-auto">
+                                        <a th:href="@{/admin/menus/menuPermissions}" class="btn btn-secondary">
+                                            <i class="fas fa-sync"></i> Reset
+                                        </a>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- BEGIN table-responsive -->
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0 align-middle">
+                                <thead>
+                                <tr>
+                                    <th width="5%">#</th>
+                                    <th width="20%">Menu</th>
+                                    <th width="15%">Role</th>
+                                    <th width="10%">View</th>
+                                    <th width="10%">Create</th>
+                                    <th width="10%">Edit</th>
+<!--                                    <th width="10%">Delete</th>-->
+                                    <th width="20%" style="text-align: right">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${permissionPage == null || permissionPage.content.isEmpty()}">
+                                    <td colspan="8" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                        <span th:if="${query}">No permissions found for your search.</span>
+                                        <span th:unless="${query}">No permissions found.</span>
+                                        <span th:if="${permissions.canCreate && !query}">Click "Assign New Permissions" to create one.</span>
+                                    </td>
+                                </tr>
+                                <tr th:each="perm, iterStat : ${permissionPage.content}">
+                                    <td th:text="${currentPage * pageSize + iterStat.index + 1}"></td>
+                                    <td th:text="${perm.menuName}"></td>
+                                    <td th:text="${perm.roleName}"></td>
+                                    <td>
+                                        <i th:if="${perm.canView}" class="fas fa-check-circle text-success" title="Can View"></i>
+                                        <i th:unless="${perm.canView}" class="fas fa-times-circle text-danger" title="Cannot View"></i>
+                                    </td>
+                                    <td>
+                                        <i th:if="${perm.canCreate}" class="fas fa-check-circle text-success" title="Can Create"></i>
+                                        <i th:unless="${perm.canCreate}" class="fas fa-times-circle text-danger" title="Cannot Create"></i>
+                                    </td>
+                                    <td>
+                                        <i th:if="${perm.canEdit}" class="fas fa-check-circle text-success" title="Can Edit"></i>
+                                        <i th:unless="${perm.canEdit}" class="fas fa-times-circle text-danger" title="Cannot Edit"></i>
+                                    </td>
+<!--                                    <td>-->
+<!--                                        <i th:if="${perm.canDelete}" class="fas fa-check-circle text-success" title="Can Delete"></i>-->
+<!--                                        <i th:unless="${perm.canDelete}" class="fas fa-times-circle text-danger" title="Cannot Delete"></i>-->
+<!--                                    </td>-->
+                                    <td style="text-align: right; white-space: nowrap;">
+                                        <!-- Only show Delete button if user has DELETE permission -->
+                                        <a th:if="${permissions.canDelete}"
+                                           th:href="@{/admin/menus/menuPermissions/delete/{id}(id=${perm.id}, page=${currentPage}, size=${pageSize}, query=${query})}"
+                                           class="btn btn-sm btn-danger"
+                                           onclick="return confirm('Are you sure you want to delete this permission?')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- END table-responsive -->
+
+                        <!-- BEGIN Pagination -->
+                        <div class="pagination-container" th:if="${permissionPage != null && !permissionPage.content.isEmpty()}">
+                            <!-- Pagination Info -->
+                            <div class="pagination-info">
+                                Showing
+                                <strong th:text="${currentPage * pageSize + 1}"></strong>
+                                to
+                                <strong th:text="${currentPage * pageSize + permissionPage.numberOfElements}"></strong>
+                                of
+                                <strong th:text="${totalElements}"></strong>
+                                entries
+                            </div>
+
+                            <!-- Pagination Controls -->
+                            <div class="pagination-controls">
+                                <!-- Page Size Selector -->
+                                <div class="page-size-selector">
+                                    <label for="pageSizeSelect">Show:</label>
+                                    <select id="pageSizeSelect" class="form-select form-select-sm"
+                                            onchange="changePageSize(this.value)">
+                                        <option value="10" th:selected="${pageSize == 10}">10</option>
+                                        <option value="25" th:selected="${pageSize == 25}">25</option>
+                                        <option value="50" th:selected="${pageSize == 50}">50</option>
+                                        <option value="100" th:selected="${pageSize == 100}">100</option>
+                                    </select>
+                                </div>
+
+                                <!-- Pagination Buttons -->
+                                <nav aria-label="Page navigation">
+                                    <ul class="pagination">
+                                        <!-- First Page Button -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus/menuPermissions(page=0, size=${pageSize}, query=${query})}"
+                                               aria-label="First">
+                                                <i class="fas fa-angle-double-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Previous Button -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus/menuPermissions(page=${currentPage - 1}, size=${pageSize}, query=${query})}"
+                                               aria-label="Previous">
+                                                <i class="fas fa-chevron-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Page Numbers -->
+                                        <li class="page-item"
+                                            th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                                            th:if="${i >= (currentPage - 2 > 0 ? currentPage - 2 : 0) && i <= (currentPage + 2 < totalPages ? currentPage + 2 : totalPages - 1)}"
+                                            th:classappend="${i == currentPage} ? 'active'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus/menuPermissions(page=${i}, size=${pageSize}, query=${query})}"
+                                               th:text="${i + 1}"></a>
+                                        </li>
+
+                                        <!-- Next Button -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus/menuPermissions(page=${currentPage + 1}, size=${pageSize}, query=${query})}"
+                                               aria-label="Next">
+                                                <i class="fas fa-chevron-right"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Last Page Button -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus/menuPermissions(page=${totalPages - 1}, size=${pageSize}, query=${query})}"
+                                               aria-label="Last">
+                                                <i class="fas fa-angle-double-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        <!-- END Pagination -->
+
+                    </div>
+                    <!-- END panel-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BEGIN Modal for Assign New Permissions -->
+    <div class="modal fade" id="assignPermissionsModal" tabindex="-1" aria-labelledby="assignPermissionsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form th:action="@{/admin/menus/menuPermissions/assign}" method="post" id="assignPermissionForm" novalidate>
+                    <input type="hidden" name="page" th:value="${currentPage}">
+                    <input type="hidden" name="size" th:value="${pageSize}">
+                    <input type="hidden" name="query" th:value="${query}">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="assignPermissionsModalLabel">
+                            <i class="fas fa-plus-circle"></i> Assign New Permissions
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="row">
+                            <!-- Menu Selection -->
+                            <div class="col-md-4 mb-3">
+                                <label for="menuId" class="form-label fw-bold">Menu <span class="text-danger">*</span></label>
+                                <select name="menuId" id="menuId" class="form-select" required>
+                                    <option value="">-- Select Menu --</option>
+                                    <option th:each="menu : ${menus}"
+                                            th:value="${menu.id}"
+                                            th:text="${menu.name}"></option>
+                                </select>
+                                <div class="invalid-feedback" id="menuId-error">Please select a menu</div>
+                            </div>
+
+                            <!-- Role Selection -->
+                            <div class="col-md-4 mb-3">
+                                <div class="role-select-container">
+                                    <label for="roleIds" class="form-label fw-bold">Roles <span class="text-danger">*</span></label>
+                                    <span class="role-count-badge" id="roleCountBadge">0</span>
+                                    <select name="roleIds" id="roleIds" class="form-select" size="6" multiple required>
+                                        <option th:each="role : ${roles}"
+                                                th:value="${role.id}"
+                                                th:text="${role.name}"></option>
+                                    </select>
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle"></i> Hold Ctrl (Windows) or Cmd (Mac) to select multiple roles
+                                    </small>
+                                    <div class="invalid-feedback" id="roleIds-error">Please select at least one role</div>
+                                </div>
+                            </div>
+
+                            <!-- Permissions -->
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold d-block">Permissions <span class="text-danger">*</span></label>
+                                <div class="permission-checkboxes">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="canView" id="canView" value="true" checked onchange="validatePermissions()">
+                                        <label class="form-check-label" for="canView">
+                                            <i class="fas fa-eye text-primary"></i> Can View
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="canCreate" id="canCreate" value="true" onchange="validatePermissions()">
+                                        <label class="form-check-label" for="canCreate">
+                                            <i class="fas fa-plus-circle text-success"></i> Can Create
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="canEdit" id="canEdit" value="true" onchange="validatePermissions()">
+                                        <label class="form-check-label" for="canEdit">
+                                            <i class="fas fa-edit text-warning"></i> Can Edit
+                                        </label>
+                                    </div>
+<!--                                    <div class="form-check">-->
+<!--                                        <input class="form-check-input" type="checkbox" name="canDelete" id="canDelete" value="true" onchange="validatePermissions()">-->
+<!--                                        <label class="form-check-label" for="canDelete">-->
+<!--                                            <i class="fas fa-trash text-danger"></i> Can Delete-->
+<!--                                        </label>-->
+<!--                                    </div>-->
+                                </div>
+                                <div class="invalid-feedback" id="permissions-error">At least one permission must be granted</div>
+                                <div class="permission-warning" id="permissionWarning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <strong>Note:</strong> View permission is required when Create, Edit, or Delete is selected
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                        <button type="submit" class="btn btn-success" id="submitBtn">
+                            <i class="fas fa-save"></i> Assign Permissions
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- END Modal -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var currentPage = /*[[${currentPage}]]*/ 0;
+        var pageSize = /*[[${pageSize}]]*/ 10;
+        var query = /*[[${query}]]*/ '';
+
+        function changePageSize(newSize) {
+            var url = '/admin/menus/menuPermissions?page=0&size=' + newSize;
+            if (query) {
+                url += '&query=' + encodeURIComponent(query);
+            }
+            window.location.href = url;
+        }
+
+        // Form validation
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('assignPermissionForm');
+            const roleSelect = document.getElementById('roleIds');
+            const roleCountBadge = document.getElementById('roleCountBadge');
+
+            // Role selection counter
+            if (roleSelect) {
+                roleSelect.addEventListener('change', function() {
+                    const selectedCount = Array.from(this.selectedOptions).length;
+                    if (selectedCount > 0) {
+                        roleCountBadge.textContent = selectedCount;
+                        roleCountBadge.classList.add('show');
+                        this.classList.remove('is-invalid');
+                        document.getElementById('roleIds-error').textContent = '';
+                    } else {
+                        roleCountBadge.classList.remove('show');
+                    }
+                });
+            }
+
+            // Form submission validation
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    if (!validateForm()) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                });
+            }
+        });
+
+        function validateForm() {
+            let isValid = true;
+
+            // Validate menu selection
+            const menuId = document.getElementById('menuId');
+            if (!menuId.value) {
+                menuId.classList.add('is-invalid');
+                document.getElementById('menuId-error').textContent = 'Please select a menu';
+                isValid = false;
+            } else {
+                menuId.classList.remove('is-invalid');
+            }
+
+            // Validate role selection
+            const roleIds = document.getElementById('roleIds');
+            const selectedRoles = Array.from(roleIds.selectedOptions);
+            if (selectedRoles.length === 0) {
+                roleIds.classList.add('is-invalid');
+                document.getElementById('roleIds-error').textContent = 'Please select at least one role';
+                isValid = false;
+            } else {
+                roleIds.classList.remove('is-invalid');
+            }
+
+            // Validate permissions
+            const canView = document.getElementById('canView').checked;
+            const canCreate = document.getElementById('canCreate').checked;
+            const canEdit = document.getElementById('canEdit').checked;
+            const canDelete = document.getElementById('canDelete').checked;
+
+            if (!canView && !canCreate && !canEdit && !canDelete) {
+                document.getElementById('permissions-error').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('permissions-error').style.display = 'none';
+            }
+
+            // Business rule: View required for other permissions
+            if ((canCreate || canEdit || canDelete) && !canView) {
+                alert('View permission is required when Create, Edit, or Delete permission is granted');
+                isValid = false;
+            }
+
+            if (!isValid) {
+                alert('Please correct the validation errors before submitting');
+            }
+
+            return isValid;
+        }
+
+        function validatePermissions() {
+            const canView = document.getElementById('canView').checked;
+            const canCreate = document.getElementById('canCreate').checked;
+            const canEdit = document.getElementById('canEdit').checked;
+            const canDelete = document.getElementById('canDelete').checked;
+            const warningDiv = document.getElementById('permissionWarning');
+
+            // Show warning if other permissions selected without View
+            if ((canCreate || canEdit || canDelete) && !canView) {
+                warningDiv.classList.add('show');
+            } else {
+                warningDiv.classList.remove('show');
+            }
+
+            // Auto-check View if other permissions are selected
+            if ((canCreate || canEdit || canDelete) && !canView) {
+                // Optional: Auto-enable View
+                // document.getElementById('canView').checked = true;
+            }
+        }
+
+        function resetForm() {
+            const form = document.getElementById('assignPermissionForm');
+            if (form) {
+                form.reset();
+                form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+                document.getElementById('roleCountBadge').classList.remove('show');
+                document.getElementById('permissionWarning').classList.remove('show');
+                document.getElementById('permissions-error').style.display = 'none';
+                document.getElementById('canView').checked = true; // Default View to checked
+            }
+        }
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

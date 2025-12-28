@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title" th:text="${partyTypeConfig.pluralName}">Stakeholders</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css">
+    <style>
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .pagination-info {
+            color: #666;
+            font-size: 14px;
+        }
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .page-size-selector select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .pagination {
+            margin: 0;
+        }
+        .pagination .page-link {
+            color: #348fe2;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            margin: 0 2px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .pagination .page-link:hover {
+            background-color: #348fe2;
+            color: white;
+            border-color: #348fe2;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #348fe2;
+            border-color: #348fe2;
+            color: white;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #ccc;
+            pointer-events: none;
+        }
+        .select2-container {
+            width: 100% !important;
+        }
+        .select2-container--default .select2-selection--multiple {
+            min-height: 38px;
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+        }
+        .select2-container--default.select2-container--focus .select2-selection--multiple {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i> Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/accounts}">Accounts</a></li>
+            <li class="breadcrumb-item active" th:text="${partyTypeConfig.pluralName}">Stakeholders</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header" th:text="${partyTypeConfig.pluralName}">Stakeholders</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="panel panel-inverse" data-sortable-id="table-basic-5">
+                    <!-- BEGIN panel-heading -->
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title" th:text="${partyTypeConfig.pluralName + ' List'}">Stakeholders List</h4>
+                        <div class="panel-heading-btn">
+                            <!-- Only show Add button if user has CREATE permission -->
+                            <button th:if="${permissions.canCreate}"
+                                    class="btn btn-primary btn-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#customerModal"
+                                    onclick="openCreateModal()">
+                                <i class="fas fa-plus"></i> Add New <span th:text="${partyTypeConfig.singularName}">Stakeholder</span>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- END panel-heading -->
+
+                    <!-- BEGIN panel-body -->
+                    <div class="panel-body">
+                        <!-- Alert Messages -->
+                        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show"
+                             role="alert">
+                            <span th:text="${successMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show"
+                             role="alert">
+                            <span th:text="${errorMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- BEGIN table-responsive -->
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0 align-middle">
+                                <thead>
+                                <tr>
+                                    <th width="5%">Code</th>
+                                    <th width="7%">Image</th>
+                                    <th width="12%">Business Name</th>
+                                    <th width="8%">Type</th>
+                                    <th width="9%">Contact No</th>
+                                    <th width="8%">Division</th>
+                                    <th width="8%">Area</th>
+                                    <th width="8%">Market</th>
+                                    <th width="8%">Credit Limit</th>
+                                    <th width="8%">Approval</th>
+                                    <th width="6%">Status</th>
+                                    <th width="13%" style="text-align: right">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${customerPage == null || customerPage.content.isEmpty()}">
+                                    <td colspan="12" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                        No <span th:text="${partyTypeConfig.pluralName.toLowerCase()}">stakeholders</span> found.
+                                        <span th:if="${permissions.canCreate}">
+                                            Click "Add New <span th:text="${partyTypeConfig.singularName}">Stakeholder</span>" to create one.
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr th:each="customer : ${customerPage.content}">
+                                    <td th:text="${customer.code}"></td>
+                                    <td>
+                                        <div style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border: 1px solid #ddd; border-radius: 4px; overflow: hidden; background-color: #f8f9fa;">
+                                            <img th:if="${customer.profilePicture != null && !customer.profilePicture.isEmpty()}"
+                                                 th:src="@{/uploads/customer-images/{img}(img=${customer.profilePicture})}"
+                                                 th:alt="${customer.businessName}"
+                                                 style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;"
+                                                 data-bs-toggle="modal"
+                                                 data-bs-target="#viewImageModal"
+                                                 th:attr="data-image=${customer.profilePicture}, data-name=${customer.businessName}"
+                                                 onclick="viewImage(this)"/>
+                                            <i th:unless="${customer.profilePicture != null && !customer.profilePicture.isEmpty()}"
+                                               class="fas fa-user fa-2x text-muted"></i>
+                                        </div>
+                                    </td>
+                                    <td th:text="${customer.businessName}"></td>
+                                    <td>
+                                        <span th:if="${customer.businessPartyType == 'CUS'}" class="badge bg-info">Customer</span>
+                                        <span th:if="${customer.businessPartyType == 'NCUS'}" class="badge bg-info">Non Customer</span>
+                                        <span th:if="${customer.businessPartyType == 'EMP'}" class="badge bg-primary">Employee</span>
+                                        <span th:if="${customer.businessPartyType == 'VEN'}" class="badge bg-success">Vendor</span>
+                                    </td>
+                                    <td th:text="${customer.contactNo1}"></td>
+                                    <td th:text="${customer.divisionName}"></td>
+                                    <td th:text="${customer.areaName}"></td>
+                                    <td th:text="${customer.marketName}"></td>
+                                    <td th:text="${customer.creditLimit != null ? #numbers.formatDecimal(customer.creditLimit, 0, 2) : '-'}"></td>
+                                    <td>
+                                        <span th:if="${customer.approvedStatus?.name() == 'PROGRESS'}"
+                                              class="badge bg-warning">Progress</span>
+                                        <span th:if="${customer.approvedStatus?.name() == 'APPROVED'}"
+                                              class="badge bg-success">Approved</span>
+                                        <span th:if="${customer.approvedStatus?.name() == 'REJECTED'}"
+                                              class="badge bg-danger">Rejected</span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${customer.status}" class="badge bg-success">Active</span>
+                                        <span th:unless="${customer.status}" class="badge bg-danger">Inactive</span>
+                                    </td>
+                                    <td style="text-align: right; white-space: nowrap;">
+
+                                        <!-- Only show Approve button if user has canApprove permission and status is PROGRESS -->
+                                        <button th:if="${canApprove && customer.approvedStatus?.name() == 'PROGRESS'}"
+                                                class="btn btn-sm btn-success me-1"
+                                                onclick="approveCustomer(this)"
+                                                th:title="'Approve ' + ${partyTypeConfig.singularName}"
+                                                th:attr="data-id=${customer.id}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+
+                                        <!-- Only show Reject button if user has canReject permission and status is PROGRESS -->
+                                        <button th:if="${canReject && customer.approvedStatus?.name() == 'PROGRESS'}"
+                                                class="btn btn-sm btn-danger me-1"
+                                                onclick="rejectCustomer(this)"
+                                                th:title="'Reject ' + ${partyTypeConfig.singularName}"
+                                                th:attr="data-id=${customer.id}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+
+                                        <!-- Only show Edit button if user has EDIT permission -->
+                                        <button th:if="${permissions.canEdit}"
+                                                class="btn btn-sm btn-warning me-1"
+                                                data-bs-toggle="modal"
+                                                th:title="'Edit ' + ${partyTypeConfig.singularName}"
+                                                data-bs-target="#customerModal"
+                                                th:attr="data-id=${customer.id},
+                                                         data-code=${customer.code},
+                                                         data-business-name=${customer.businessName},
+                                                         data-business-name-bangla=${customer.businessNameBangla},
+                                                         data-pro-name-bangla=${customer.proNameBangla},
+                                                         data-contact-no1=${customer.contactNo1},
+                                                         data-contact-no2=${customer.contactNo2},
+                                                         data-nid=${customer.nid},
+                                                         data-credit-limit=${customer.creditLimit},
+                                                         data-ref-customer-id=${customer.refCustomerId},
+                                                         data-ref-name=${customer.refName},
+                                                         data-ref-contact-no=${customer.refContactNo},
+                                                         data-remarks=${customer.remarks},
+                                                         data-comments=${customer.comments},
+                                                         data-customer-type=${customer.businessPartyType},
+                                                         data-customer-type-id=${customer.customerTypeId},
+                                                         data-customer-sub-type-id=${customer.customerSubTypeId},
+                                                         data-division-id=${customer.divisionId},
+                                                         data-area-id=${customer.areaId},
+                                                         data-market-id=${customer.marketId},
+                                                         data-division-address-id=${customer.divisionAddressId},
+                                                         data-district-id=${customer.districtId},
+                                                         data-upazila-id=${customer.upazilaId},
+                                                         data-thana-id=${customer.thanaId},
+                                                         data-house-no=${customer.houseNo},
+                                                         data-road-no=${customer.roadNo},
+                                                         data-address-line1=${customer.addressLine1},
+                                                         data-address-line2=${customer.addressLine2},
+                                                         data-profile-picture=${customer.profilePicture},
+                                                         data-status=${customer.status},
+                                                         data-chart-of-accounts-ids=${customer.chartOfAccountsIds}"
+                                                onclick="openEditModal(this)">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </button>
+
+                                        <!-- Only show Delete button if user has DELETE permission -->
+                                        <a th:if="${permissions.canDelete}"
+                                           th:href="@{/accounts/account-stakeholders/{partyType}/delete/{id}(partyType=${partyType},id=${customer.id}, page=${currentPage}, size=${pageSize})}"
+                                           class="btn btn-sm btn-danger"
+                                           th:title="'Delete ' + ${partyTypeConfig.singularName}"
+                                           th:attr="data-singular-name=${partyTypeConfig.singularName}"
+                                           onclick="return confirmDelete(this)">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+
+                                        <!-- Show message if user has no edit/delete/approve/reject permissions -->
+                                        <span th:if="${!permissions.canEdit && !permissions.canDelete && !canApprove && !canReject}"
+                                              class="text-muted small">
+                                            <i class="fas fa-lock"></i> No actions available
+                                        </span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- END table-responsive -->
+
+                        <!-- BEGIN pagination -->
+                        <div class="pagination-container"
+                             th:if="${customerPage != null && !customerPage.content.isEmpty()}">
+                            <div class="pagination-info">
+                                Showing <strong th:text="${customerPage.numberOfElements}"></strong> of
+                                <strong th:text="${totalElements}"></strong> entries
+                            </div>
+
+                            <div class="pagination-controls">
+                                <!-- Page size selector -->
+                                <div class="page-size-selector">
+                                    <label for="pageSize">Show:</label>
+                                    <select id="pageSize" onchange="changePageSize(this.value)">
+                                        <option value="5" th:selected="${pageSize == 5}">5</option>
+                                        <option value="10" th:selected="${pageSize == 10}">10</option>
+                                        <option value="25" th:selected="${pageSize == 25}">25</option>
+                                        <option value="50" th:selected="${pageSize == 50}">50</option>
+                                        <option value="100" th:selected="${pageSize == 100}">100</option>
+                                    </select>
+                                </div>
+
+                                <!-- Pagination buttons -->
+                                <nav aria-label="Page navigation">
+                                    <ul class="pagination">
+                                        <!-- First page -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/account-stakeholders/{partyType}(partyType=${partyType},page=0, size=${pageSize})}"
+                                               aria-label="First">
+                                                <i class="fas fa-angle-double-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Previous page -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/account-stakeholders/{partyType}(partyType=${partyType},page=${currentPage - 1}, size=${pageSize})}"
+                                               aria-label="Previous">
+                                                <i class="fas fa-angle-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Page numbers -->
+                                        <li class="page-item"
+                                            th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}"
+                                            th:if="${pageNum >= (currentPage - 2) && pageNum <= (currentPage + 2)}"
+                                            th:classappend="${pageNum == currentPage} ? 'active'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/account-stakeholders/{partyType}(partyType=${partyType},page=${pageNum}, size=${pageSize})}"
+                                               th:text="${pageNum + 1}"></a>
+                                        </li>
+
+                                        <!-- Next page -->
+                                        <li class="page-item"
+                                            th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/account-stakeholders/{partyType}(partyType=${partyType},page=${currentPage + 1}, size=${pageSize})}"
+                                               aria-label="Next">
+                                                <i class="fas fa-angle-right"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Last page -->
+                                        <li class="page-item"
+                                            th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/account-stakeholders/{partyType}(partyType=${partyType},page=${totalPages - 1}, size=${pageSize})}"
+                                               aria-label="Last">
+                                                <i class="fas fa-angle-double-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        <!-- END pagination -->
+                    </div>
+                    <!-- END panel-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Modal - Only render if user has CREATE or EDIT permission -->
+    <div th:if="${permissions.canCreate || permissions.canEdit}"
+         class="modal fade"
+         id="customerModal"
+         tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <form th:action="@{/accounts/account-stakeholders/{partyType}/save(partyType=${partyType})}" method="post" id="customerForm"
+                      enctype="multipart/form-data">
+                    <input type="hidden" name="page" th:value="${currentPage}">
+                    <input type="hidden" name="size" th:value="${pageSize}">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="customerModalLabel">
+                            Add <span th:text="${partyTypeConfig.singularName}">Stakeholder</span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                        <input type="hidden" name="id" id="id"/>
+                        <input type="hidden" name="status" id="statusHidden" value="true">
+                        <input type="hidden" name="profilePicture" id="profilePictureHidden"/>
+
+                        <!-- Profile Picture - Compact Layout -->
+                        <div class="row mb-2">
+                            <div class="col-6">
+                                <div class="d-flex align-items-start gap-3">
+                                    <!-- Image Preview -->
+                                    <div id="imagePreview"
+                                         style="width: 80px; height: 80px; border: 2px dashed #ddd; display: flex; align-items: center; justify-content: center; border-radius: 8px; overflow: hidden; flex-shrink: 0;">
+                                        <span class="text-muted" id="previewPlaceholder"><i
+                                                class="fas fa-user fa-2x"></i></span>
+                                        <img id="previewImg" src="" alt="Preview"
+                                             style="display: none; width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                    <!-- Upload Button -->
+                                    <div class="flex-grow-1">
+                                        <label for="imageFile" class="form-label mb-1 small"><i
+                                                class="fas fa-camera"></i> Profile Picture</label>
+                                        <input type="file" class="form-control form-control-sm" id="imageFile"
+                                               name="imageFile" accept="image/*" onchange="previewImage(event)">
+                                        <small class="text-muted">JPG, PNG, GIF (Max 5MB)</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Code Row (Hidden for Create) -->
+                            <div class="col-6" id="codeRow" style="display: none;">
+                                <label for="code" class="form-label mb-1 small">Code</label>
+                                <input type="text" class="form-control form-control-sm" id="code" name="code" readonly
+                                       style="background-color: #e9ecef;">
+                            </div>
+                        </div>
+
+                        <!-- Customer Type Classification -->
+                        <h6 class="mb-2 text-primary small"><i class="fas fa-tags"></i> Classification</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-4 mb-2">
+                                <label for="businessPartyType" class="form-label mb-1 small">Business Party Type <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" id="businessPartyType"
+                                        name="businessPartyType" required
+                                        th:attr="data-show-type-fields=${partyTypeConfig.showTypeSubTypeFields}"
+                                        onchange="handleBusinessPartyTypeChange()">
+                                    <option th:each="option : ${partyTypeConfig.businessPartyOptions}"
+                                            th:value="${option.value}"
+                                            th:text="${option.label}"
+                                            th:selected="${option.value == partyTypeConfig.businessPartyOptions[0].value}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-2" id="customerTypeIdContainer"
+                                 th:style="${partyTypeConfig.showTypeSubTypeFields ? '' : 'display: none;'}">
+                                <label for="customerTypeId" class="form-label mb-1 small">Customer Type Category</label>
+                                <select class="form-select form-select-sm" id="customerTypeId" name="customerTypeId"
+                                        onchange="loadCustomerSubTypes()">
+                                    <option value="">Select Type</option>
+                                    <option th:each="custType : ${customerTypes}"
+                                            th:value="${custType.id}"
+                                            th:text="${custType.name}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-2" id="customerSubTypeIdContainer"
+                                 th:style="${partyTypeConfig.showTypeSubTypeFields ? '' : 'display: none;'}">
+                                <label for="customerSubTypeId" class="form-label mb-1 small">Customer Sub Type</label>
+                                <select class="form-select form-select-sm" id="customerSubTypeId"
+                                        name="customerSubTypeId" disabled>
+                                    <option value="">Select Sub Type</option>
+                                    <option th:each="subType : ${customerSubTypes}"
+                                            th:value="${subType.id}"
+                                            th:text="${subType.name}"
+                                            th:attr="data-customer-type-id=${subType.customerTypeId}"></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Chart of Accounts -->
+                        <h6 class="mb-2 text-primary small"><i class="fas fa-book"></i> Chart of Accounts</h6>
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <label for="chartOfAccountsIds" class="form-label mb-1 small">Select Chart of Accounts</label>
+                                <select class="form-select form-select-sm" id="chartOfAccountsIds" name="chartOfAccountsIds" multiple="multiple">
+                                    <option th:each="coa : ${chartOfAccountsList}"
+                                            th:value="${coa.id}"
+                                            th:text="${coa.accountCode + ' - ' + coa.accountName}"></option>
+                                </select>
+                                <small class="text-muted">Select one or more chart of accounts</small>
+                            </div>
+                        </div>
+
+                        <!-- Business Information -->
+                        <h6 class="mb-2 text-primary small"><i class="fas fa-building"></i> Business Information</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-6 mb-2">
+                                <label for="businessName" class="form-label mb-1 small">Business Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="businessName"
+                                       name="businessName" required maxlength="200">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label for="businessNameBangla" class="form-label mb-1 small">Business Name (Bangla) <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="businessNameBangla"
+                                       name="businessNameBangla" required maxlength="200">
+                            </div>
+                        </div>
+
+                        <div class="row mb-2">
+                            <div class="col-md-6 mb-2">
+                                <label for="proNameBangla" class="form-label mb-1 small">Proprietor Name (Bangla) <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="proNameBangla"
+                                       name="proNameBangla" required maxlength="200">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label for="nid" class="form-label mb-1 small">NID</label>
+                                <input type="text" class="form-control form-control-sm" id="nid" name="nid"
+                                       maxlength="20">
+                            </div>
+                        </div>
+
+                        <!-- Contact Information -->
+                        <h6 class="mb-2 text-primary small mt-2"><i class="fas fa-phone"></i> Contact & <i class="fas fa-user-friends"></i> Reference Information</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-4 mb-2">
+                                <label for="contactNo1" class="form-label mb-1 small">Contact No 1 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="contactNo1"
+                                       name="contactNo1" required maxlength="20">
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label for="contactNo2" class="form-label mb-1 small">Contact No 2</label>
+                                <input type="text" class="form-control form-control-sm" id="contactNo2"
+                                       name="contactNo2" maxlength="20">
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label for="creditLimit" class="form-label mb-1 small">Credit Limit</label>
+                                <input type="number" step="0.01" class="form-control form-control-sm" id="creditLimit"
+                                       name="creditLimit">
+                            </div>
+                        </div>
+
+                        <div class="row mb-2">
+                            <div class="col-md-4 mb-2">
+                                <label for="refName" class="form-label mb-1 small">Reference Name</label>
+                                <input type="text" class="form-control form-control-sm" id="refName" name="refName"
+                                       maxlength="100">
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label for="refContactNo" class="form-label mb-1 small">Reference Contact</label>
+                                <input type="text" class="form-control form-control-sm" id="refContactNo"
+                                       name="refContactNo" maxlength="20">
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label for="refCustomerId" class="form-label mb-1 small">Reference Customer ID</label>
+                                <input type="number" class="form-control form-control-sm" id="refCustomerId"
+                                       name="refCustomerId">
+                            </div>
+                        </div>
+
+                        <!-- Business Location -->
+                        <!-- Division > Area > Market (Original) -->
+                        <h6 class="mb-2 text-primary small mt-2"><i class="fas fa-map-marker-alt"></i> Business Location</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-4 mb-2">
+                                <label for="divisionId" class="form-label mb-1 small">Division <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" id="divisionId" name="divisionId"
+                                        onchange="loadAreasByDivision()" required>
+                                    <option value="">Select Division</option>
+                                    <option th:each="division : ${divisions}"
+                                            th:value="${division.id}"
+                                            th:text="${division.name}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label for="areaId" class="form-label mb-1 small">Area <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" id="areaId" name="areaId" disabled
+                                        onchange="loadMarketsByArea()" required>
+                                    <option value="">Select Area</option>
+                                    <option th:each="area : ${areas}"
+                                            th:value="${area.id}"
+                                            th:text="${area.name}"
+                                            th:attr="data-division-id=${area.divisionId}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label for="marketId" class="form-label mb-1 small">Market <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" id="marketId" name="marketId" disabled required>
+                                    <option value="">Select Market</option>
+                                    <option th:each="market : ${markets}"
+                                            th:value="${market.id}"
+                                            th:text="${market.name}"
+                                            th:attr="data-area-id=${market.areaId}"></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Address Details -->
+                        <!-- NEW: Division Address > District (Second Row) -->
+                        <h6 class="mb-2 text-primary small mt-2"><i class="fas fa-home"></i> Address Details</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-3 mb-2">
+                                <label for="divisionAddressId" class="form-label mb-1 small">Division <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" id="divisionAddressId" name="divisionAddressId"
+                                        onchange="loadDistrictsByDivisionAddress()" required>
+                                    <option value="">Select Division</option>
+                                    <option th:each="division : ${divisions}"
+                                            th:value="${division.id}"
+                                            th:text="${division.name}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label for="districtId" class="form-label mb-1 small">District <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" id="districtId" name="districtId" disabled
+                                        onchange="loadUpazilasByDistrict()" required>
+                                    <option value="">Select District</option>
+                                    <option th:each="district : ${districts}"
+                                            th:value="${district.id}"
+                                            th:text="${district.name}"
+                                            th:attr="data-division-id=${district.divisionId}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label for="upazilaId" class="form-label mb-1 small">Upazila <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" id="upazilaId" name="upazilaId" disabled
+                                        onchange="loadThanasByUpazila()" required>
+                                    <option value="">Select Upazila</option>
+                                    <option th:each="upazila : ${upazilas}"
+                                            th:value="${upazila.id}"
+                                            th:text="${upazila.name}"
+                                            th:attr="data-district-id=${upazila.districtId}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label for="thanaId" class="form-label mb-1 small">Thana <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" id="thanaId" name="thanaId" disabled required>
+                                    <option value="">Select Thana</option>
+                                    <option th:each="thana : ${thanas}"
+                                            th:value="${thana.id}"
+                                            th:text="${thana.name}"
+                                            th:attr="data-upazila-id=${thana.upazilaId}"></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mb-2">
+                            <div class="col-md-3 mb-2">
+                                <label for="houseNo" class="form-label mb-1 small">House No</label>
+                                <input type="text" class="form-control form-control-sm" id="houseNo" name="houseNo"
+                                       maxlength="50">
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label for="roadNo" class="form-label mb-1 small">Road No</label>
+                                <input type="text" class="form-control form-control-sm" id="roadNo" name="roadNo"
+                                       maxlength="50">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label for="addressLine1" class="form-label mb-1 small">Address Line 1</label>
+                                <input type="text" class="form-control form-control-sm" id="addressLine1"
+                                       name="addressLine1" maxlength="200">
+                            </div>
+                        </div>
+
+                        <div class="row mb-2">
+                            <div class="col-12 mb-2">
+                                <label for="addressLine2" class="form-label mb-1 small">Address Line 2</label>
+                                <input type="text" class="form-control form-control-sm" id="addressLine2"
+                                       name="addressLine2" maxlength="200">
+                            </div>
+                        </div>
+
+                        <!-- Additional Information -->
+                        <h6 class="mb-2 text-primary small mt-2"><i class="fas fa-info-circle"></i> Additional
+                            Information</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-6 mb-2">
+                                <label for="remarks" class="form-label mb-1 small">Remarks</label>
+                                <textarea class="form-control form-control-sm" id="remarks" name="remarks"
+                                          rows="2"></textarea>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label for="comments" class="form-label mb-1 small">Comments</label>
+                                <textarea class="form-control form-control-sm" id="comments" name="comments"
+                                          rows="2"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="statusCheckbox" checked
+                                           onchange="document.getElementById('statusHidden').value = this.checked ? 'true' : 'false'">
+                                    <label class="form-check-label small" for="statusCheckbox">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success btn-sm">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden forms for approval actions -->
+    <form id="approveForm" th:action="@{/accounts/account-stakeholders/{partyType}/approve/(partyType=${partyType})}" method="post"
+          style="display:none;">
+        <input type="hidden" name="page" id="approveFormPage">
+        <input type="hidden" name="size" id="approveFormSize">
+    </form>
+    <form id="rejectForm" th:action="@{/accounts/account-stakeholders/{partyType}/reject/(partyType=${partyType})}" method="post"
+          style="display:none;">
+        <input type="hidden" name="page" id="rejectFormPage">
+        <input type="hidden" name="size" id="rejectFormSize">
+    </form>
+
+    <!-- View Image Modal -->
+    <div class="modal fade" id="viewImageModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="viewImageModalLabel">Image</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="viewImageImg" src="" alt="Image" class="img-fluid"
+                         style="max-height: 500px; border-radius: 8px;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery (required for Select2) - Add BEFORE Bootstrap -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Select2 JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var partyType = /*[[${partyType}]]*/ 'customers';
+        var showTypeSubTypeFields = /*[[${partyTypeConfig.showTypeSubTypeFields}]]*/ false;
+        var singularName = /*[[${partyTypeConfig.singularName}]]*/ 'Stakeholder';
+        var canCreate = /*[[${permissions.canCreate}]]*/ false;
+        var canEdit = /*[[${permissions.canEdit}]]*/ false;
+        var canApprove = /*[[${canApprove}]]*/ false;
+        var canReject = /*[[${canReject}]]*/ false;
+        var currentPage = /*[[${currentPage}]]*/ 0;
+        var pageSize = /*[[${pageSize}]]*/ 10;
+
+        // Initialize Select2 when page loads
+        $(document).ready(function() {
+            initializeSelect2();
+        });
+
+        // Function to initialize or reinitialize Select2
+        function initializeSelect2() {
+            // Destroy existing Select2 if it exists
+            if ($('#chartOfAccountsIds').hasClass('select2-hidden-accessible')) {
+                $('#chartOfAccountsIds').select2('destroy');
+            }
+
+            // Initialize Select2 with configuration
+            $('#chartOfAccountsIds').select2({
+                placeholder: 'Select chart of accounts',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#customerModal') // This ensures dropdown works inside modal
+            });
+        }
+
+        // NEW FUNCTION: Load chart of accounts dynamically based on business party type
+        function loadChartOfAccountsByBusinessPartyType(businessPartyType) {
+            return new Promise((resolve, reject) => {
+                // Clear current selection
+                $('#chartOfAccountsIds').empty();
+
+                if (!businessPartyType) {
+                    $('#chartOfAccountsIds').select2({
+                        placeholder: 'Select chart of accounts',
+                        allowClear: true,
+                        width: '100%',
+                        dropdownParent: $('#customerModal')
+                    });
+                    resolve();
+                    return;
+                }
+
+                // Fetch chart of accounts for the selected business party type
+                fetch('/accounts/account-stakeholders/' + partyType + '/chart-of-accounts-by-type/' + businessPartyType)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Populate the dropdown with filtered data
+                        data.forEach(coa => {
+                            const option = new Option(coa.accountCode + ' - ' + coa.accountName, coa.id, false, false);
+                            $('#chartOfAccountsIds').append(option);
+                        });
+
+                        // Reinitialize Select2
+                        $('#chartOfAccountsIds').select2({
+                            placeholder: 'Select chart of accounts',
+                            allowClear: true,
+                            width: '100%',
+                            dropdownParent: $('#customerModal')
+                        });
+
+                        resolve();
+                    })
+                    .catch(error => {
+                        console.error('Error loading chart of accounts:', error);
+                        reject(error);
+                    });
+            });
+        }
+
+        // Confirm delete with dynamic message
+        function confirmDelete(element) {
+            const singularName = element.getAttribute('data-singular-name');
+            return confirm('Are you sure you want to delete this ' + singularName.toLowerCase() + '?');
+        }
+
+        // UPDATED: Handle business party type change
+        function handleBusinessPartyTypeChange() {
+            const selectElement = document.getElementById('businessPartyType');
+            const shouldShowFields = selectElement.getAttribute('data-show-type-fields') === 'true';
+            const businessPartyType = selectElement.value;
+
+            if (shouldShowFields) {
+                toggleBusinessPartyTypeFields();
+            }
+
+            // Load chart of accounts based on selected business party type
+            loadChartOfAccountsByBusinessPartyType(businessPartyType);
+        }
+
+        function previewImage(event) {
+            const file = event.target.files[0];
+            const previewImg = document.getElementById('previewImg');
+            const previewPlaceholder = document.getElementById('previewPlaceholder');
+
+            if (file && file.size <= 5242880) { // 5MB limit
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    previewImg.style.display = 'block';
+                    previewPlaceholder.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            } else if (file && file.size > 5242880) {
+                alert('File size exceeds 5MB limit!');
+                event.target.value = '';
+                resetImagePreview();
+            }
+        }
+
+        function resetImagePreview() {
+            const previewImg = document.getElementById('previewImg');
+            const previewPlaceholder = document.getElementById('previewPlaceholder');
+            previewImg.src = '';
+            previewImg.style.display = 'none';
+            previewPlaceholder.style.display = 'block';
+            document.getElementById('imageFile').value = '';
+        }
+
+        function viewImage(button) {
+            const imageName = button.getAttribute('data-image');
+            const customerName = button.getAttribute('data-name');
+            document.getElementById('viewImageModalLabel').textContent = customerName + ' - Image';
+            document.getElementById('viewImageImg').src = '/uploads/customer-images/' + imageName;
+        }
+
+        // Toggle customer type fields based on selection (only for non-customers)
+        function toggleBusinessPartyTypeFields() {
+            const selectElement = document.getElementById('businessPartyType');
+            const shouldShowFields = selectElement.getAttribute('data-show-type-fields') === 'true';
+
+            if (!shouldShowFields) return;
+
+            const businessPartyType = document.getElementById('businessPartyType').value;
+            const customerTypeIdContainer = document.getElementById('customerTypeIdContainer');
+            const customerSubTypeIdContainer = document.getElementById('customerSubTypeIdContainer');
+            const customerTypeIdSelect = document.getElementById('customerTypeId');
+            const customerSubTypeIdSelect = document.getElementById('customerSubTypeId');
+
+            if (businessPartyType === 'NCUS') {
+                customerTypeIdContainer.style.display = 'block';
+                customerSubTypeIdContainer.style.display = 'block';
+            } else {
+                customerTypeIdContainer.style.display = 'none';
+                customerSubTypeIdContainer.style.display = 'none';
+                customerTypeIdSelect.value = '';
+                customerSubTypeIdSelect.value = '';
+                customerSubTypeIdSelect.disabled = true;
+            }
+        }
+
+        // Load customer sub types based on selected customer type
+        function loadCustomerSubTypes() {
+            const customerTypeId = document.getElementById('customerTypeId').value;
+            const customerSubTypeIdSelect = document.getElementById('customerSubTypeId');
+
+            if (customerTypeId) {
+                customerSubTypeIdSelect.disabled = false;
+                filterCustomerSubTypesByType();
+            } else {
+                customerSubTypeIdSelect.disabled = true;
+                customerSubTypeIdSelect.value = '';
+            }
+        }
+
+        // Filter customer sub types by customer type ID
+        function filterCustomerSubTypesByType() {
+            const customerTypeId = document.getElementById('customerTypeId').value;
+            const customerSubTypeIdSelect = document.getElementById('customerSubTypeId');
+            const options = customerSubTypeIdSelect.querySelectorAll('option');
+
+            customerSubTypeIdSelect.value = '';
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                } else {
+                    const optionCustomerTypeId = option.getAttribute('data-customer-type-id');
+                    option.style.display = (customerTypeId === '' || optionCustomerTypeId === customerTypeId) ? 'block' : 'none';
+                }
+            });
+        }
+
+        // UPDATED: Open create modal
+        function openCreateModal() {
+            if (!canCreate) {
+                alert('You do not have permission to create.');
+                return;
+            }
+
+            document.getElementById('customerModalLabel').textContent = 'Add ' + singularName;
+            document.getElementById('customerForm').reset();
+            document.getElementById('id').value = '';
+            document.getElementById('statusCheckbox').checked = true;
+            document.getElementById('statusHidden').value = 'true';
+
+            // Hide code field for create mode
+            document.getElementById('codeRow').style.display = 'none';
+
+            // Reset image preview
+            resetImagePreview();
+
+            // Get the default business party type
+            const businessPartyType = document.getElementById('businessPartyType').value;
+
+            // Load chart of accounts for default business party type
+            loadChartOfAccountsByBusinessPartyType(businessPartyType);
+
+            // Reset customer type fields based on party type
+            const selectElement = document.getElementById('businessPartyType');
+            const shouldShowFields = selectElement.getAttribute('data-show-type-fields') === 'true';
+            if (shouldShowFields) {
+                toggleBusinessPartyTypeFields();
+            }
+
+            // Disable cascading dropdowns
+            document.getElementById('areaId').disabled = true;
+            document.getElementById('marketId').disabled = true;
+            document.getElementById('districtId').disabled = true; // NEW: Disable district
+            document.getElementById('upazilaId').disabled = true;
+            document.getElementById('thanaId').disabled = true;
+
+            // Set current page and size in form
+            document.querySelector('input[name="page"]').value = currentPage;
+            document.querySelector('input[name="size"]').value = pageSize;
+        }
+
+        // UPDATED: Open edit modal with dynamic chart of accounts loading
+        // UPDATED: Open edit modal with divisionAddress support
+        function openEditModal(button) {
+            if (!canEdit) {
+                alert('You do not have permission to edit.');
+                return;
+            }
+
+            document.getElementById('customerModalLabel').textContent = 'Edit ' + singularName;
+            document.getElementById('id').value = button.getAttribute('data-id');
+
+            // Show code field for edit mode
+            document.getElementById('codeRow').style.display = 'block';
+            document.getElementById('code').value = button.getAttribute('data-code');
+
+            // Load existing image if available
+            const profilePicture = button.getAttribute('data-profile-picture');
+            if (profilePicture && profilePicture !== 'null' && profilePicture !== '') {
+                document.getElementById('profilePictureHidden').value = profilePicture;
+                const previewImg = document.getElementById('previewImg');
+                const previewPlaceholder = document.getElementById('previewPlaceholder');
+                previewImg.src = '/uploads/customer-images/' + profilePicture;
+                previewImg.style.display = 'block';
+                previewPlaceholder.style.display = 'none';
+            } else {
+                resetImagePreview();
+            }
+
+            // Customer Type Classification
+            const businessPartyType = button.getAttribute('data-customer-type');
+            const customerTypeId = button.getAttribute('data-customer-type-id');
+            const customerSubTypeId = button.getAttribute('data-customer-sub-type-id');
+
+            if (businessPartyType) {
+                document.getElementById('businessPartyType').value = businessPartyType;
+                const selectElement = document.getElementById('businessPartyType');
+                const shouldShowFields = selectElement.getAttribute('data-show-type-fields') === 'true';
+                if (shouldShowFields) {
+                    toggleBusinessPartyTypeFields();
+                }
+
+                if (businessPartyType === 'NCUS' && customerTypeId && customerTypeId !== 'null') {
+                    document.getElementById('customerTypeId').value = customerTypeId;
+                    document.getElementById('customerSubTypeId').disabled = false;
+                    filterCustomerSubTypesByType();
+                    if (customerSubTypeId && customerSubTypeId !== 'null') {
+                        document.getElementById('customerSubTypeId').value = customerSubTypeId;
+                    }
+                }
+            }
+
+            // Load chart of accounts
+            const chartOfAccountsIds = button.getAttribute('data-chart-of-accounts-ids');
+            loadChartOfAccountsByBusinessPartyType(businessPartyType).then(() => {
+                setTimeout(function() {
+                    if (chartOfAccountsIds && chartOfAccountsIds !== 'null' && chartOfAccountsIds !== '' && chartOfAccountsIds !== '[]') {
+                        try {
+                            let idsArray = JSON.parse(chartOfAccountsIds);
+                            $('#chartOfAccountsIds').val(idsArray).trigger('change');
+                        } catch (e) {
+                            console.error('Error parsing chart of accounts IDs:', e);
+                        }
+                    } else {
+                        $('#chartOfAccountsIds').val(null).trigger('change');
+                    }
+                }, 100);
+            });
+
+            // Basic Information
+            document.getElementById('businessName').value = button.getAttribute('data-business-name') || '';
+            document.getElementById('businessNameBangla').value = button.getAttribute('data-business-name-bangla') || '';
+            document.getElementById('proNameBangla').value = button.getAttribute('data-pro-name-bangla') || '';
+            document.getElementById('contactNo1').value = button.getAttribute('data-contact-no1') || '';
+            document.getElementById('contactNo2').value = button.getAttribute('data-contact-no2') || '';
+            document.getElementById('nid').value = button.getAttribute('data-nid') || '';
+            document.getElementById('creditLimit').value = button.getAttribute('data-credit-limit') || '';
+
+            // Reference Information
+            document.getElementById('refCustomerId').value = button.getAttribute('data-ref-customer-id') || '';
+            document.getElementById('refName').value = button.getAttribute('data-ref-name') || '';
+            document.getElementById('refContactNo').value = button.getAttribute('data-ref-contact-no') || '';
+
+            // Location - Division > Area > Market
+            const divisionId = button.getAttribute('data-division-id');
+            const areaId = button.getAttribute('data-area-id');
+            const marketId = button.getAttribute('data-market-id');
+
+            if (divisionId && divisionId !== 'null') {
+                document.getElementById('divisionId').value = divisionId;
+                document.getElementById('areaId').disabled = false;
+                filterAreasByDivision();
+                if (areaId && areaId !== 'null') {
+                    document.getElementById('areaId').value = areaId;
+                    document.getElementById('marketId').disabled = false;
+                    filterMarketsByArea();
+                    if (marketId && marketId !== 'null') {
+                        document.getElementById('marketId').value = marketId;
+                    }
+                }
+            }
+
+            // NEW: Location - Division Address > District > Upazila > Thana
+            const divisionAddressId = button.getAttribute('data-division-address-id');
+            const districtId = button.getAttribute('data-district-id');
+            const upazilaId = button.getAttribute('data-upazila-id');
+            const thanaId = button.getAttribute('data-thana-id');
+
+            if (divisionAddressId && divisionAddressId !== 'null') {
+                document.getElementById('divisionAddressId').value = divisionAddressId;
+                document.getElementById('districtId').disabled = false;
+                filterDistrictsByDivisionAddress();
+
+                if (districtId && districtId !== 'null') {
+                    document.getElementById('districtId').value = districtId;
+                    document.getElementById('upazilaId').disabled = false;
+                    filterUpazilasByDistrict();
+
+                    if (upazilaId && upazilaId !== 'null') {
+                        document.getElementById('upazilaId').value = upazilaId;
+                        document.getElementById('thanaId').disabled = false;
+                        filterThanasByUpazila();
+
+                        if (thanaId && thanaId !== 'null') {
+                            document.getElementById('thanaId').value = thanaId;
+                        }
+                    }
+                }
+            }
+
+            // Address
+            document.getElementById('houseNo').value = button.getAttribute('data-house-no') || '';
+            document.getElementById('roadNo').value = button.getAttribute('data-road-no') || '';
+            document.getElementById('addressLine1').value = button.getAttribute('data-address-line1') || '';
+            document.getElementById('addressLine2').value = button.getAttribute('data-address-line2') || '';
+
+            // Additional
+            document.getElementById('remarks').value = button.getAttribute('data-remarks') || '';
+            document.getElementById('comments').value = button.getAttribute('data-comments') || '';
+
+            const status = button.getAttribute('data-status') === 'true';
+            document.getElementById('statusCheckbox').checked = status;
+            document.getElementById('statusHidden').value = status.toString();
+
+            // Set current page and size in form
+            document.querySelector('input[name="page"]').value = currentPage;
+            document.querySelector('input[name="size"]').value = pageSize;
+        }
+
+        // Division > Area > Market cascade
+
+        // NEW: Load districts based on selected division address
+        function loadDistrictsByDivisionAddress() {
+            const divisionAddressId = document.getElementById('divisionAddressId').value;
+            const districtSelect = document.getElementById('districtId');
+            const upazilaSelect = document.getElementById('upazilaId');
+            const thanaSelect = document.getElementById('thanaId');
+
+            if (divisionAddressId) {
+                districtSelect.disabled = false;
+            } else {
+                districtSelect.disabled = true;
+                districtSelect.value = '';
+                upazilaSelect.disabled = true;
+                upazilaSelect.value = '';
+                thanaSelect.disabled = true;
+                thanaSelect.value = '';
+            }
+
+            filterDistrictsByDivisionAddress();
+            upazilaSelect.disabled = true;
+            upazilaSelect.value = '';
+            thanaSelect.disabled = true;
+            thanaSelect.value = '';
+        }
+
+        // NEW: Filter districts by division address
+        function filterDistrictsByDivisionAddress() {
+            const divisionAddressId = document.getElementById('divisionAddressId').value;
+            const districtSelect = document.getElementById('districtId');
+            const options = districtSelect.querySelectorAll('option');
+
+            districtSelect.value = '';
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                } else {
+                    const optionDivisionId = option.getAttribute('data-division-id');
+                    option.style.display = (divisionAddressId === '' || optionDivisionId === divisionAddressId) ? 'block' : 'none';
+                }
+            });
+        }
+
+        function loadAreasByDivision() {
+            const divisionId = document.getElementById('divisionId').value;
+            const areaSelect = document.getElementById('areaId');
+            const marketSelect = document.getElementById('marketId');
+
+            if (divisionId) {
+                areaSelect.disabled = false;
+            } else {
+                areaSelect.disabled = true;
+                areaSelect.value = '';
+                marketSelect.disabled = true;
+                marketSelect.value = '';
+            }
+
+            filterAreasByDivision();
+            marketSelect.disabled = true;
+            marketSelect.value = '';
+        }
+
+        function filterAreasByDivision() {
+            const divisionId = document.getElementById('divisionId').value;
+            const areaSelect = document.getElementById('areaId');
+            const options = areaSelect.querySelectorAll('option');
+
+            areaSelect.value = '';
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                } else {
+                    const optionDivisionId = option.getAttribute('data-division-id');
+                    option.style.display = (divisionId === '' || optionDivisionId === divisionId) ? 'block' : 'none';
+                }
+            });
+        }
+
+        function loadMarketsByArea() {
+            const areaId = document.getElementById('areaId').value;
+            const marketSelect = document.getElementById('marketId');
+
+            if (areaId) {
+                marketSelect.disabled = false;
+            } else {
+                marketSelect.disabled = true;
+                marketSelect.value = '';
+            }
+
+            filterMarketsByArea();
+        }
+
+        function filterMarketsByArea() {
+            const areaId = document.getElementById('areaId').value;
+            const marketSelect = document.getElementById('marketId');
+            const options = marketSelect.querySelectorAll('option');
+
+            marketSelect.value = '';
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                } else {
+                    const optionAreaId = option.getAttribute('data-area-id');
+                    option.style.display = (areaId === '' || optionAreaId === areaId) ? 'block' : 'none';
+                }
+            });
+        }
+
+        // District > Upazila > Thana cascade
+        function loadUpazilasByDistrict() {
+            const districtId = document.getElementById('districtId').value;
+            const upazilaSelect = document.getElementById('upazilaId');
+            const thanaSelect = document.getElementById('thanaId');
+
+            if (districtId) {
+                upazilaSelect.disabled = false;
+            } else {
+                upazilaSelect.disabled = true;
+                upazilaSelect.value = '';
+                thanaSelect.disabled = true;
+                thanaSelect.value = '';
+            }
+
+            filterUpazilasByDistrict();
+            thanaSelect.disabled = true;
+            thanaSelect.value = '';
+        }
+
+        function filterUpazilasByDistrict() {
+            const districtId = document.getElementById('districtId').value;
+            const upazilaSelect = document.getElementById('upazilaId');
+            const options = upazilaSelect.querySelectorAll('option');
+
+            upazilaSelect.value = '';
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                } else {
+                    const optionDistrictId = option.getAttribute('data-district-id');
+                    option.style.display = (districtId === '' || optionDistrictId === districtId) ? 'block' : 'none';
+                }
+            });
+        }
+
+        function loadThanasByUpazila() {
+            const upazilaId = document.getElementById('upazilaId').value;
+            const thanaSelect = document.getElementById('thanaId');
+
+            if (upazilaId) {
+                thanaSelect.disabled = false;
+            } else {
+                thanaSelect.disabled = true;
+                thanaSelect.value = '';
+            }
+
+            filterThanasByUpazila();
+        }
+
+        function filterThanasByUpazila() {
+            const upazilaId = document.getElementById('upazilaId').value;
+            const thanaSelect = document.getElementById('thanaId');
+            const options = thanaSelect.querySelectorAll('option');
+
+            thanaSelect.value = '';
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                } else {
+                    const optionUpazilaId = option.getAttribute('data-upazila-id');
+                    option.style.display = (upazilaId === '' || optionUpazilaId === upazilaId) ? 'block' : 'none';
+                }
+            });
+        }
+
+        function approveCustomer(button) {
+            if (confirm('Are you sure you want to approve this?')) {
+                const id = button.getAttribute('data-id');
+                const form = document.getElementById('approveForm');
+                form.action = '/accounts/account-stakeholders/' + partyType + '/approve/' + id;
+                document.getElementById('approveFormPage').value = currentPage;
+                document.getElementById('approveFormSize').value = pageSize;
+                form.submit();
+            }
+        }
+
+        function rejectCustomer(button) {
+            if (confirm('Are you sure you want to reject this?')) {
+                const id = button.getAttribute('data-id');
+                const form = document.getElementById('rejectForm');
+                form.action = '/accounts/account-stakeholders/' + partyType + '/reject/' + id;
+                document.getElementById('rejectFormPage').value = currentPage;
+                document.getElementById('rejectFormSize').value = pageSize;
+                form.submit();
+            }
+        }
+
+        function changePageSize(newSize) {
+            window.location.href = '/accounts/account-stakeholders/' + partyType + '?page=0&size=' + newSize;
+        }
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

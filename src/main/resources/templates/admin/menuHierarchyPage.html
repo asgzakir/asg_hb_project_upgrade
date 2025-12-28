@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">Menu Hierarchy</title>
+
+    <style>
+        .tree-view {
+            font-size: 14px;
+            background-color: white;
+        }
+
+        .tree-node {
+            position: relative;
+            padding: 5px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .tree-node:hover {
+            background-color: #f8f9fa;
+        }
+
+        /* Level spacing for indentation */
+        .tree-level-0 { padding-left: 10px; }
+        .tree-level-1 { padding-left: 20px; }
+        .tree-level-2 { padding-left: 20px; }
+        .tree-level-3 { padding-left: 20px; }
+        .tree-level-4 { padding-left: 20px; }
+
+        /* Classic tree lines */
+        .tree-children > div {
+            position: relative;
+            border-left: 2px solid #C8C7C9;
+            margin-left: 25px;
+        }
+
+        .tree-children > div > .tree-node::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -2px;
+            width: 15px;
+            height: 2px;
+            background-color: #C8C7C9;
+            z-index: 1;
+            transform: translateY(-50%);
+        }
+
+        .tree-view > div {
+            border-left: none !important;
+            margin-left: 0 !important;
+        }
+
+        .expand-icon {
+            cursor: pointer;
+            display: inline-block;
+            width: 20px;
+            text-align: center;
+            margin-right: 5px;
+            font-weight: bold;
+        }
+
+        .expand-icon.collapsed::before {
+            content: '+';
+            font-size: 18px;
+            color: #28a745;
+        }
+
+        .expand-icon.expanded::before {
+            content: '−';
+            font-size: 18px;
+            color: #dc3545;
+        }
+
+        .expand-icon.no-children {
+            visibility: hidden;
+        }
+
+        .menu-icon {
+            display: inline-block;
+            width: 20px;
+            text-align: center;
+            margin-right: 8px;
+            color: #6c757d;
+        }
+
+        .menu-name {
+            color: #333;
+            font-weight: 500;
+            margin-right: 8px;
+        }
+
+        .menu-url {
+            color: #6366f1;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        .menu-status {
+            margin-left: 8px;
+        }
+
+        .action-icons {
+            display: inline-block;
+            margin-left: 15px;
+        }
+
+        .action-btn {
+            border: none;
+            background: none;
+            padding: 4px 6px;
+            cursor: pointer;
+            margin-left: 2px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .action-btn:hover {
+            background-color: #e9ecef;
+        }
+
+        .action-btn i {
+            font-size: 16px;
+        }
+
+        .btn-view { color: #17a2b8; }
+        .btn-add-child { color: #0dcaf0; }
+        .btn-toggle-status { color: #ffc107; }
+        .btn-edit { color: #28a745; }
+        .btn-delete { color: #dc3545; }
+
+        .tree-children {
+            display: none;
+        }
+
+        .tree-children.show {
+            display: block;
+        }
+
+        .inactive-menu {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+
+        .badge {
+            font-size: 11px;
+            padding: 3px 6px;
+        }
+    </style>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div id="content" class="app-content">
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i> Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin}">Admin</a></li>
+            <li class="breadcrumb-item active">Menu Hierarchy</li>
+        </ol>
+        <h1 class="page-header">Menu Hierarchy Management</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="panel panel-inverse" data-sortable-id="menu-hierarchy">
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title">Menu Tree Structure</h4>
+                        <div class="panel-heading-btn">
+                            <button th:if="${permissions.canCreate}"
+                                    type="button"
+                                    class="btn btn-primary btn-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#menuModal"
+                                    onclick="openCreateModal()">
+                                <i class="fas fa-plus"></i> Add Root Menu
+                            </button>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="mb-3">
+                            <button type="button"
+                                    class="btn btn-outline-info btn-sm me-2"
+                                    onclick="expandAll()">
+                                <i class="fas fa-expand"></i> Expand All
+                            </button>
+                            <button type="button"
+                                    class="btn btn-outline-primary btn-sm"
+                                    onclick="collapseAll()">
+                                <i class="fas fa-compress"></i> Collapse All
+                            </button>
+                        </div>
+
+                        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show"
+                             role="alert">
+                            <span th:text="${successMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show"
+                             role="alert">
+                            <span th:text="${errorMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <div class="tree-view" id="menuTree">
+                            <div th:each="menu : ${menuTree}" th:id="'node-' + ${menu.id}">
+                                <div th:replace="~{fragments/menuTreeNode :: menuNode(menu=${menu}, level=0)}"></div>
+                            </div>
+
+                            <div th:if="${#lists.isEmpty(menuTree)}" class="text-center py-5">
+                                <i class="fas fa-sitemap fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">No menus found. Create your first root menu to get started.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menu Modal -->
+    <div class="modal fade" id="menuModal" tabindex="-1" aria-labelledby="menuModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form th:action="@{/admin/menu-hierarchy/save}" method="post" id="menuForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="menuModalLabel">Add Menu</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="menuId" name="id"/>
+                        <input type="hidden" id="activeHidden" name="active" value="true"/>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="menuName" class="form-label">Menu Name <span
+                                        class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="menuName" name="name" required maxlength="100">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="menuUrl" class="form-label">URL <span
+                                        class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="menuUrl" name="url" required maxlength="200"
+                                       placeholder="/admin/example">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="parentId" class="form-label">Parent Menu</label>
+                                <select class="form-select" id="parentId" name="parentId">
+                                    <option value="">-- No Parent (Root Level) --</option>
+                                    <option th:each="parent : ${allMenus}"
+                                            th:value="${parent.id}"
+                                            th:text="${parent.name}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="displayOrder" class="form-label">Display Order <span
+                                        class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="displayOrder" name="displayOrder"
+                                       required value="0" min="0">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="menuIcon" class="form-label">Icon Class</label>
+                                <input type="text" class="form-control" id="menuIcon" name="icon" maxlength="50"
+                                       placeholder="fas fa-home">
+                                <small class="text-muted">Font Awesome icon class</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label d-block">Status</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="activeCheckbox" checked
+                                           onchange="updateActiveHidden()">
+                                    <label class="form-check-label" for="activeCheckbox">Active</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="menuDescription" class="form-label">Description</label>
+                                <textarea class="form-control" id="menuDescription" name="description"
+                                          rows="3" maxlength="500"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Menu
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Menu Modal -->
+    <div class="modal fade" id="viewMenuModal" tabindex="-1" aria-labelledby="viewMenuModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="viewMenuModalLabel">Menu Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Menu Name:</strong>
+                            <p id="viewMenuName"></p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>URL:</strong>
+                            <p id="viewMenuUrl"></p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Parent Menu:</strong>
+                            <p id="viewParentName"></p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Display Order:</strong>
+                            <p id="viewDisplayOrder"></p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Icon:</strong>
+                            <p id="viewMenuIcon"></p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Status:</strong>
+                            <p id="viewMenuStatus"></p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <strong>Description:</strong>
+                            <p id="viewMenuDescription"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const canCreate = /*[[${permissions.canCreate}]]*/ false;
+        const canEdit = /*[[${permissions.canEdit}]]*/ false;
+        const canDelete = /*[[${permissions.canDelete}]]*/ false;
+
+        function toggleNode(menuId) {
+            const childrenDiv = document.getElementById('children-' + menuId);
+            const expandIcon = document.getElementById('expand-' + menuId);
+
+            if (childrenDiv) {
+                childrenDiv.classList.toggle('show');
+                expandIcon.classList.toggle('collapsed');
+                expandIcon.classList.toggle('expanded');
+            }
+        }
+
+        // Helper function to read from data attribute
+        function toggleNodeByData(element) {
+            const menuId = element.getAttribute('data-menu-id');
+            toggleNode(menuId);
+        }
+
+        function expandAll() {
+            document.querySelectorAll('.tree-children').forEach(div => {
+                div.classList.add('show');
+            });
+            document.querySelectorAll('.expand-icon').forEach(icon => {
+                icon.classList.remove('collapsed');
+                icon.classList.add('expanded');
+            });
+        }
+
+        function collapseAll() {
+            document.querySelectorAll('.tree-children').forEach(div => {
+                div.classList.remove('show');
+            });
+            document.querySelectorAll('.expand-icon').forEach(icon => {
+                icon.classList.remove('expanded');
+                icon.classList.add('collapsed');
+            });
+        }
+
+        function openCreateModal() {
+            document.getElementById('menuForm').reset();
+            document.getElementById('menuId').value = '';
+            document.getElementById('menuModalLabel').textContent = 'Add Menu';
+            document.getElementById('parentId').value = '';
+            document.getElementById('activeCheckbox').checked = true;
+            document.getElementById('activeHidden').value = 'true';
+        }
+
+        function openCreateChildModal(parentId, parentName) {
+            if (!canCreate) {
+                alert('You do not have permission to create menus.');
+                return;
+            }
+            document.getElementById('menuForm').reset();
+            document.getElementById('menuId').value = '';
+            document.getElementById('menuModalLabel').textContent = 'Add Child Menu';
+            document.getElementById('parentId').value = parentId;
+            document.getElementById('activeCheckbox').checked = true;
+            document.getElementById('activeHidden').value = 'true';
+
+            const modal = new bootstrap.Modal(document.getElementById('menuModal'));
+            modal.show();
+        }
+
+        // Helper function to read from data attributes
+        function openCreateChildModalByData(button) {
+            const parentId = button.getAttribute('data-menu-id');
+            const parentName = button.getAttribute('data-menu-name');
+            openCreateChildModal(parentId, parentName);
+        }
+
+        function editMenu(menuId) {
+            if (!canEdit) {
+                alert('You do not have permission to edit menus.');
+                return;
+            }
+
+            fetch('/admin/menu-hierarchy/api/menu/' + menuId)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('menuId').value = data.id;
+                    document.getElementById('menuName').value = data.name;
+                    document.getElementById('menuUrl').value = data.url;
+                    document.getElementById('menuIcon').value = data.icon || '';
+                    document.getElementById('displayOrder').value = data.displayOrder || 0;
+                    document.getElementById('parentId').value = data.parentId || '';
+                    document.getElementById('menuDescription').value = data.description || '';
+                    document.getElementById('activeCheckbox').checked = data.active;
+                    document.getElementById('activeHidden').value = data.active.toString();
+
+                    document.getElementById('menuModalLabel').textContent = 'Edit Menu';
+
+                    const modal = new bootstrap.Modal(document.getElementById('menuModal'));
+                    modal.show();
+                })
+                .catch(error => {
+                    alert('Error loading menu details: ' + error);
+                });
+        }
+
+        // Helper function to read from data attribute
+        function editMenuByData(button) {
+            const menuId = button.getAttribute('data-menu-id');
+            editMenu(menuId);
+        }
+
+        function viewMenu(menuId) {
+            fetch('/admin/menu-hierarchy/api/menu/' + menuId)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('viewMenuName').textContent = data.name;
+                    document.getElementById('viewMenuUrl').textContent = data.url;
+                    document.getElementById('viewParentName').textContent = data.parentName || 'N/A (Root Level)';
+                    document.getElementById('viewDisplayOrder').textContent = data.displayOrder;
+                    document.getElementById('viewMenuIcon').innerHTML = data.icon ?
+                        '<i class="' + data.icon + '"></i> ' + data.icon : 'N/A';
+                    document.getElementById('viewMenuStatus').innerHTML = data.active ?
+                        '<span class="badge bg-success">Active</span>' :
+                        '<span class="badge bg-danger">Inactive</span>';
+                    document.getElementById('viewMenuDescription').textContent = data.description || 'N/A';
+
+                    const modal = new bootstrap.Modal(document.getElementById('viewMenuModal'));
+                    modal.show();
+                })
+                .catch(error => {
+                    alert('Error loading menu details: ' + error);
+                });
+        }
+
+        // Helper function to read from data attribute
+        function viewMenuByData(button) {
+            const menuId = button.getAttribute('data-menu-id');
+            viewMenu(menuId);
+        }
+
+        function deleteMenu(menuId, menuName) {
+            if (!canDelete) {
+                alert('You do not have permission to delete menus.');
+                return;
+            }
+
+            if (confirm('Are you sure you want to delete menu: ' + menuName + '?\n\nNote: All child menus must be deleted or reassigned first.')) {
+                window.location.href = '/admin/menu-hierarchy/delete/' + menuId;
+            }
+        }
+
+        // Helper function to read from data attributes
+        function deleteMenuByData(button) {
+            const menuId = button.getAttribute('data-menu-id');
+            const menuName = button.getAttribute('data-menu-name');
+            deleteMenu(menuId, menuName);
+        }
+
+        function toggleStatus(menuId) {
+            if (!canEdit) {
+                alert('You do not have permission to change menu status.');
+                return;
+            }
+
+            if (confirm('Are you sure you want to toggle the status of this menu?')) {
+                window.location.href = '/admin/menu-hierarchy/toggle-status/' + menuId;
+            }
+        }
+
+        // Helper function to read from data attribute
+        function toggleStatusByData(button) {
+            const menuId = button.getAttribute('data-menu-id');
+            toggleStatus(menuId);
+        }
+
+        function updateActiveHidden() {
+            const checkbox = document.getElementById('activeCheckbox');
+            document.getElementById('activeHidden').value = checkbox.checked ? 'true' : 'false';
+        }
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

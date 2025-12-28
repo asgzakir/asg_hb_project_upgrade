@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">Edit Report Template</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .field-row, .param-row {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 3px solid #348fe2;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i>Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin}">Admin</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin/report-templates}">Report Templates</a></li>
+            <li class="breadcrumb-item active">Edit Template</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header">Edit Report Template</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <form id="reportTemplateForm">
+                    <input type="hidden" id="templateId" th:value="${template.id}">
+
+                    <!-- Alert Messages -->
+                    <div id="errorAlert" class="alert alert-danger alert-dismissible fade show" role="alert" style="display: none;">
+                        <strong>Error:</strong> <span id="errorMessage"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <div id="successAlert" class="alert alert-success alert-dismissible fade show" role="alert" style="display: none;">
+                        <span id="successMessage"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- Basic Information Panel -->
+                    <div class="panel panel-inverse" data-sortable-id="form-edit-1">
+                        <div class="panel-heading ui-sortable-handle">
+                            <h4 class="panel-title"><i class="fas fa-info-circle"></i> Basic Information</h4>
+                        </div>
+                        <div class="panel-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Report Name <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="reportName" required readonly
+                                           th:value="${template.reportName}">
+                                    <small class="text-muted">Report name cannot be changed</small>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Report Title <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="reportTitle" required
+                                           th:value="${template.reportTitle}">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12 mb-3">
+                                    <label class="form-label">Description</label>
+                                    <textarea class="form-control" id="description" rows="2"
+                                              th:text="${template.description}"></textarea>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="isActive"
+                                               th:checked="${template.isActive}">
+                                        <label class="form-check-label" for="isActive">
+                                            Active
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Package Configuration Panel -->
+                    <div class="panel panel-inverse" data-sortable-id="form-edit-2">
+                        <div class="panel-heading ui-sortable-handle">
+                            <h4 class="panel-title"><i class="fas fa-folder"></i> Package Configuration</h4>
+                        </div>
+                        <div class="panel-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Java Package <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="javaPackageName" required
+                                           th:value="${template.javaPackageName}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">JRXML Package <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="jrxmlPackageName" required
+                                           th:value="${template.jrxmlPackageName}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">HTML Package <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="htmlPackageName" required
+                                           th:value="${template.htmlPackageName}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Page Settings Panel -->
+                    <div class="panel panel-inverse" data-sortable-id="form-edit-3">
+                        <div class="panel-heading ui-sortable-handle">
+                            <h4 class="panel-title"><i class="fas fa-file"></i> Page Settings</h4>
+                        </div>
+                        <div class="panel-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Page Orientation</label>
+                                    <select class="form-control" id="pageOrientation">
+                                        <option value="Portrait" th:selected="${template.pageOrientation == 'Portrait'}">Portrait</option>
+                                        <option value="Landscape" th:selected="${template.pageOrientation == 'Landscape'}">Landscape</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Page Width</label>
+                                    <input type="number" class="form-control" id="pageWidth"
+                                           th:value="${template.pageWidth}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Page Height</label>
+                                    <input type="number" class="form-control" id="pageHeight"
+                                           th:value="${template.pageHeight}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SQL Query Panel -->
+                    <div class="panel panel-inverse" data-sortable-id="form-edit-4">
+                        <div class="panel-heading ui-sortable-handle">
+                            <h4 class="panel-title"><i class="fas fa-database"></i> SQL Query</h4>
+                        </div>
+                        <div class="panel-body">
+                            <div class="mb-3">
+                                <label class="form-label">SQL Query <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="sqlQuery" rows="8" required
+                                          th:text="${template.sqlQuery}"></textarea>
+                                <small class="text-muted">Use $P{parameterName} for parameters</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Report Parameters Panel -->
+                    <div class="panel panel-inverse" data-sortable-id="form-edit-5">
+                        <div class="panel-heading ui-sortable-handle">
+                            <h4 class="panel-title"><i class="fas fa-sliders-h"></i> Report Parameters</h4>
+                            <div class="panel-heading-btn">
+                                <button type="button" class="btn btn-primary btn-sm" onclick="addParameter()">
+                                    <i class="fas fa-plus"></i> Add Parameter
+                                </button>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <div id="parametersContainer">
+                                <p class="text-muted text-center py-3">No parameters added yet. Click "Add Parameter" to add report parameters.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Report Fields Panel -->
+                    <div class="panel panel-inverse" data-sortable-id="form-edit-6">
+                        <div class="panel-heading ui-sortable-handle">
+                            <h4 class="panel-title"><i class="fas fa-table"></i> Report Fields</h4>
+                            <div class="panel-heading-btn">
+                                <button type="button" class="btn btn-primary btn-sm" onclick="addField()">
+                                    <i class="fas fa-plus"></i> Add Field
+                                </button>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <div id="fieldsContainer">
+                                <p class="text-muted text-center py-3">No fields added yet. Click "Add Field" to add report columns.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="panel panel-inverse">
+                        <div class="panel-body">
+                            <div class="row">
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-success btn-lg me-2" id="submitBtn">
+                                        <i class="fas fa-save"></i> Update Template
+                                    </button>
+                                    <button type="button" class="btn btn-info btn-lg me-2" onclick="regenerateFiles()">
+                                        <i class="fas fa-sync"></i> Regenerate Files
+                                    </button>
+                                    <a th:href="@{/admin/report-templates}" class="btn btn-secondary btn-lg">
+                                        <i class="fas fa-times"></i> Cancel
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        let parameterIndex = 0;
+        let fieldIndex = 0;
+        const existingTemplate = /*[[${template}]]*/ {};
+
+        function showError(message) {
+            const errorAlert = document.getElementById('errorAlert');
+            const errorMessage = document.getElementById('errorMessage');
+            errorMessage.textContent = message;
+            errorAlert.style.display = 'block';
+            document.getElementById('successAlert').style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showSuccess(message) {
+            const successAlert = document.getElementById('successAlert');
+            const successMessage = document.getElementById('successMessage');
+            successMessage.textContent = message;
+            successAlert.style.display = 'block';
+            document.getElementById('errorAlert').style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function hideError() {
+            document.getElementById('errorAlert').style.display = 'none';
+        }
+
+        function hideSuccess() {
+            document.getElementById('successAlert').style.display = 'none';
+        }
+
+        // Load existing parameters
+        if (existingTemplate.parameters && existingTemplate.parameters.length > 0) {
+            // Remove empty message
+            const paramContainer = document.getElementById('parametersContainer');
+            const paramEmptyMsg = paramContainer.querySelector('p.text-muted');
+            if (paramEmptyMsg) paramEmptyMsg.remove();
+
+            existingTemplate.parameters.forEach(param => {
+                addParameter(param);
+            });
+        }
+
+        // Load existing fields
+        if (existingTemplate.fields && existingTemplate.fields.length > 0) {
+            // Remove empty message
+            const fieldContainer = document.getElementById('fieldsContainer');
+            const fieldEmptyMsg = fieldContainer.querySelector('p.text-muted');
+            if (fieldEmptyMsg) fieldEmptyMsg.remove();
+
+            existingTemplate.fields.forEach(field => {
+                addField(field);
+            });
+        }
+
+        function addParameter(data = null) {
+            const container = document.getElementById('parametersContainer');
+            const emptyMsg = container.querySelector('p.text-muted');
+            if (emptyMsg) emptyMsg.remove();
+
+            const paramDiv = document.createElement('div');
+            paramDiv.className = 'param-row';
+            paramDiv.id = `param-${parameterIndex}`;
+            paramDiv.innerHTML = `
+                <div class="row">
+                    ${data ? `<input type="hidden" class="param-id" value="${data.id}">` : ''}
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label">Parameter Name</label>
+                        <input type="text" class="form-control param-name" placeholder="startDate"
+                               value="${data ? data.parameterName : ''}">
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label">Label</label>
+                        <input type="text" class="form-control param-label" placeholder="Start Date"
+                               value="${data ? data.parameterLabel : ''}">
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <label class="form-label">Type</label>
+                        <select class="form-control param-type">
+                            <option value="String" ${data && data.parameterType === 'String' ? 'selected' : ''}>String</option>
+                            <option value="Integer" ${data && data.parameterType === 'Integer' ? 'selected' : ''}>Integer</option>
+                            <option value="Date" ${data && data.parameterType === 'Date' ? 'selected' : ''}>Date</option>
+                            <option value="Boolean" ${data && data.parameterType === 'Boolean' ? 'selected' : ''}>Boolean</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <label class="form-label">Default Value</label>
+                        <input type="text" class="form-control param-default"
+                               value="${data && data.defaultValue ? data.defaultValue : ''}">
+                    </div>
+                    <div class="col-md-1 mb-2">
+                        <label class="form-label">Required</label>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input param-required"
+                                   ${data && data.isRequired ? 'checked' : ''}>
+                        </div>
+                    </div>
+                    <div class="col-md-1 mb-2">
+                        <label class="form-label">&nbsp;</label>
+                        <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeParameter(${parameterIndex})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(paramDiv);
+            parameterIndex++;
+        }
+
+        function removeParameter(index) {
+            const elem = document.getElementById(`param-${index}`);
+            if (elem) elem.remove();
+
+            const container = document.getElementById('parametersContainer');
+            if (container.children.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center py-3">No parameters added yet. Click "Add Parameter" to add report parameters.</p>';
+            }
+        }
+
+        function addField(data = null) {
+            const container = document.getElementById('fieldsContainer');
+            const emptyMsg = container.querySelector('p.text-muted');
+            if (emptyMsg) emptyMsg.remove();
+
+            const fieldDiv = document.createElement('div');
+            fieldDiv.className = 'field-row';
+            fieldDiv.id = `field-${fieldIndex}`;
+            fieldDiv.innerHTML = `
+                <div class="row">
+                    ${data ? `<input type="hidden" class="field-id" value="${data.id}">` : ''}
+                    <div class="col-md-2 mb-2">
+                        <label class="form-label">Field Name</label>
+                        <input type="text" class="form-control field-name" placeholder="totalAmount"
+                               value="${data ? data.fieldName : ''}">
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <label class="form-label">Label</label>
+                        <input type="text" class="form-control field-label" placeholder="Total Amount"
+                               value="${data ? data.fieldLabel : ''}">
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <label class="form-label">Type</label>
+                        <select class="form-control field-type">
+                            <option value="String" ${data && data.fieldType === 'String' ? 'selected' : ''}>String</option>
+                            <option value="Integer" ${data && data.fieldType === 'Integer' ? 'selected' : ''}>Integer</option>
+                            <option value="BigDecimal" ${data && data.fieldType === 'BigDecimal' ? 'selected' : ''}>BigDecimal</option>
+                            <option value="Date" ${data && data.fieldType === 'Date' ? 'selected' : ''}>Date</option>
+                            <option value="Boolean" ${data && data.fieldType === 'Boolean' ? 'selected' : ''}>Boolean</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1 mb-2">
+                        <label class="form-label">Width</label>
+                        <input type="number" class="form-control field-width" value="${data ? data.columnWidth : 120}">
+                    </div>
+                    <div class="col-md-1 mb-2">
+                        <label class="form-label">X Pos</label>
+                        <input type="number" class="form-control field-x" value="${data ? data.xPosition : 0}">
+                    </div>
+                    <div class="col-md-1 mb-2">
+                        <label class="form-label">Align</label>
+                        <select class="form-control field-align">
+                            <option value="Left" ${data && data.textAlignment === 'Left' ? 'selected' : ''}>Left</option>
+                            <option value="Center" ${data && data.textAlignment === 'Center' ? 'selected' : ''}>Center</option>
+                            <option value="Right" ${data && data.textAlignment === 'Right' ? 'selected' : ''}>Right</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1 mb-2">
+                        <label class="form-label">Pattern</label>
+                        <input type="text" class="form-control field-pattern" placeholder="#,##0.00"
+                               value="${data && data.pattern ? data.pattern : ''}">
+                    </div>
+                    <div class="col-md-1 mb-2">
+                        <label class="form-label">Show</label>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input field-show"
+                                   ${!data || data.showInReport ? 'checked' : ''}>
+                        </div>
+                    </div>
+                    <div class="col-md-1 mb-2">
+                        <label class="form-label">&nbsp;</label>
+                        <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeField(${fieldIndex})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(fieldDiv);
+            fieldIndex++;
+        }
+
+        function removeField(index) {
+            const elem = document.getElementById(`field-${index}`);
+            if (elem) elem.remove();
+
+            const container = document.getElementById('fieldsContainer');
+            if (container.children.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center py-3">No fields added yet. Click "Add Field" to add report columns.</p>';
+            }
+        }
+
+        document.getElementById('reportTemplateForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            hideError();
+            hideSuccess();
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+
+            const parameters = [];
+            document.querySelectorAll('.param-row').forEach((row, index) => {
+                const name = row.querySelector('.param-name').value.trim();
+                if (name) {
+                    const param = {
+                        parameterName: name,
+                        parameterLabel: row.querySelector('.param-label').value.trim(),
+                        parameterType: row.querySelector('.param-type').value,
+                        defaultValue: row.querySelector('.param-default').value.trim() || null,
+                        isRequired: row.querySelector('.param-required').checked,
+                        displayOrder: index
+                    };
+                    const idInput = row.querySelector('.param-id');
+                    if (idInput) param.id = parseInt(idInput.value);
+                    parameters.push(param);
+                }
+            });
+
+            const fields = [];
+            document.querySelectorAll('.field-row').forEach((row, index) => {
+                const name = row.querySelector('.field-name').value.trim();
+                if (name) {
+                    const field = {
+                        fieldName: name,
+                        fieldLabel: row.querySelector('.field-label').value.trim(),
+                        fieldType: row.querySelector('.field-type').value,
+                        columnWidth: parseInt(row.querySelector('.field-width').value),
+                        xPosition: parseInt(row.querySelector('.field-x').value),
+                        textAlignment: row.querySelector('.field-align').value,
+                        pattern: row.querySelector('.field-pattern').value.trim() || null,
+                        showInReport: row.querySelector('.field-show').checked,
+                        displayOrder: index
+                    };
+                    const idInput = row.querySelector('.field-id');
+                    if (idInput) field.id = parseInt(idInput.value);
+                    fields.push(field);
+                }
+            });
+
+            const template = {
+                id: parseInt(document.getElementById('templateId').value),
+                reportName: document.getElementById('reportName').value,
+                reportTitle: document.getElementById('reportTitle').value,
+                description: document.getElementById('description').value,
+                sqlQuery: document.getElementById('sqlQuery').value,
+                javaPackageName: document.getElementById('javaPackageName').value,
+                jrxmlPackageName: document.getElementById('jrxmlPackageName').value,
+                htmlPackageName: document.getElementById('htmlPackageName').value,
+                pageOrientation: document.getElementById('pageOrientation').value,
+                pageWidth: parseInt(document.getElementById('pageWidth').value),
+                pageHeight: parseInt(document.getElementById('pageHeight').value),
+                parameters: parameters,
+                fields: fields,
+                isActive: document.getElementById('isActive').checked
+            };
+
+            try {
+                const response = await fetch(`/admin/report-templates/${template.id}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(template)
+                });
+
+                if (response.ok) {
+                    showSuccess('Template updated successfully!');
+                    setTimeout(() => {
+                        window.location.href = '/admin/report-templates';
+                    }, 2000);
+                } else {
+                    const error = await response.json();
+                    showError(error.error || 'Error updating template');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-save"></i> Update Template';
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save"></i> Update Template';
+            }
+        });
+
+        async function regenerateFiles() {
+            if (!confirm('Regenerate JRXML, Java, and HTML files? This will overwrite existing files.')) {
+                return;
+            }
+
+            const templateId = document.getElementById('templateId').value;
+
+            try {
+                const response = await fetch(`/admin/report-templates/${templateId}/generate`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert('Files regenerated successfully!\n\n' +
+                          'JRXML: ' + result.files.jrxml + '\n' +
+                          'Java: ' + result.files.java + '\n' +
+                          'HTML: ' + result.files.html);
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                alert('Error regenerating files: ' + error.message);
+            }
+        }
+
+        document.getElementById('pageOrientation').addEventListener('change', function() {
+            if (this.value === 'Landscape') {
+                document.getElementById('pageWidth').value = 842;
+                document.getElementById('pageHeight').value = 595;
+            } else {
+                document.getElementById('pageWidth').value = 595;
+                document.getElementById('pageHeight').value = 842;
+            }
+        });
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

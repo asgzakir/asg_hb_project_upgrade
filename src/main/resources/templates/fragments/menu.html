@@ -1,0 +1,113 @@
+<!-- BEGIN #sidebar -->
+
+<div id="sidebar" class="app-sidebar" data-bs-theme="dark" th:fragment="sidebar">
+    <!-- BEGIN scrollbar -->
+    <div class="app-sidebar-content" data-scrollbar="true" data-height="100%">
+        <!-- BEGIN menu -->
+        <div class="menu">
+            <div class="menu-header">Navigation</div>
+
+            <!-- Dynamic Menu Generation -->
+            <th:block th:each="parentMenu : ${userMenus}">
+
+                <!-- Parent Menu without Children (Simple Link) -->
+                <div class="menu-item" th:if="${#lists.isEmpty(parentMenu.children)}">
+                    <a th:href="@{${parentMenu.url}}"
+                       class="menu-link"
+                       th:classappend="${parentMenu.active} ? 'active' : ''">
+                        <div class="menu-icon">
+                            <i th:class="'fa fa-' + ${parentMenu.icon}"></i>
+                        </div>
+                        <div class="menu-text" th:text="${parentMenu.name}"></div>
+                    </a>
+                </div>
+
+                <!-- Parent Menu with Children (Dropdown) -->
+                <div class="menu-item has-sub "   th:if="${!#lists.isEmpty(parentMenu.children)}" th:classappend="${parentMenu.active} ? 'active' : ''">
+                    <a href="javascript:;" class="menu-link">
+                        <div class="menu-icon">
+                            <i th:class="'fa fa-' + ${parentMenu.icon}"></i>
+                        </div>
+                        <div class="menu-text" th:text="${parentMenu.name}"></div>
+                        <div class="menu-caret"></div>
+                    </a>
+
+                    <!-- First Level Children -->
+                    <div class="menu-submenu">
+                        <th:block th:each="childMenu : ${parentMenu.children}">
+
+                            <!-- Child Menu without Sub-Children -->
+                            <div class="menu-item"  th:classappend="${childMenu.active} ? 'active' : ''" th:if="${#lists.isEmpty(childMenu.children)}" >
+                                <a th:href="@{${childMenu.url}}"
+                                   class="menu-link"
+                                  >
+                                    <div class="menu-text" th:text="${childMenu.name}"></div>
+                                </a>
+                            </div>
+
+                            <!-- Child Menu with Sub-Children (Second Level) -->
+                            <div class="menu-item has-sub" th:if="${!#lists.isEmpty(childMenu.children)}" th:classappend="${parentMenu.active} ? 'active' : ''">
+                                <a href="javascript:;" class="menu-link">
+                                    <div class="menu-text" th:text="${childMenu.name}"></div>
+                                    <div class="menu-caret"></div>
+                                </a>
+
+                                <!-- Second Level Children -->
+                                <div class="menu-submenu">
+                                    <th:block th:each="subChildMenu : ${childMenu.children}">
+
+                                        <!-- Sub-Child Menu without Further Children -->
+                                        <div class="menu-item" th:if="${#lists.isEmpty(subChildMenu.children)}" >
+                                            <a th:href="@{${subChildMenu.url}}"
+                                               class="menu-link"
+                                               th:classappend="${subChildMenu.active} ? 'active' : ''">
+                                                <div class="menu-text" th:text="${subChildMenu.name}"></div>
+                                            </a>
+                                        </div>
+
+                                        <!-- Sub-Child Menu with Further Children (Third Level) -->
+                                        <div class="menu-item has-sub" th:if="${!#lists.isEmpty(subChildMenu.children)}">
+                                            <a href="javascript:;" class="menu-link">
+                                                <div class="menu-text" th:text="${subChildMenu.name}"></div>
+                                                <div class="menu-caret"></div>
+                                            </a>
+
+                                            <!-- Third Level Children -->
+                                            <div class="menu-submenu">
+                                                <div class="menu-item" th:each="thirdLevelMenu : ${subChildMenu.children}">
+                                                    <a th:href="@{${thirdLevelMenu.url}}"
+                                                       class="menu-link"
+                                                       th:classappend="${thirdLevelMenu.active} ? 'active' : ''">
+                                                        <div class="menu-text" th:text="${thirdLevelMenu.name}"></div>
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </th:block>
+                                </div>
+                            </div>
+
+                        </th:block>
+                    </div>
+                </div>
+
+            </th:block>
+
+            <!-- BEGIN minify-button -->
+            <div class="menu-item d-flex">
+                <a href="javascript:;" class="app-sidebar-minify-btn ms-auto d-flex align-items-center text-decoration-none"
+                   data-toggle="app-sidebar-minify">
+                    <i class="fa fa-angle-double-left"></i>
+                </a>
+            </div>
+            <!-- END minify-button -->
+        </div>
+        <!-- END menu -->
+    </div>
+    <!-- END scrollbar -->
+</div>
+<div class="app-sidebar-bg" data-bs-theme="dark"></div>
+<div class="app-sidebar-mobile-backdrop"><a href="#" data-dismiss="app-sidebar-mobile" class="stretched-link"></a></div>
+<!-- END #sidebar -->
+

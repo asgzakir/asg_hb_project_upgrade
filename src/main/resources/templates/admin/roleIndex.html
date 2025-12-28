@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">Role Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .pagination-info {
+            color: #666;
+            font-size: 14px;
+        }
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .page-size-selector select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .pagination {
+            margin: 0;
+        }
+        .pagination .page-link {
+            color: #348fe2;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            margin: 0 2px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .pagination .page-link:hover {
+            background-color: #348fe2;
+            color: white;
+            border-color: #348fe2;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #348fe2;
+            border-color: #348fe2;
+            color: white;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #ccc;
+            pointer-events: none;
+        }
+        .invalid-feedback {
+            display: block;
+            color: #dc3545;
+            font-size: 0.875em;
+            margin-top: 0.25rem;
+        }
+        .is-invalid {
+            border-color: #dc3545 !important;
+        }
+        .is-valid {
+            border-color: #28a745 !important;
+        }
+        .validation-info {
+            background-color: #e7f3ff;
+            border-left: 4px solid #348fe2;
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+        .validation-info ul {
+            margin-bottom: 0;
+            padding-left: 20px;
+        }
+        .validation-info li {
+            margin-bottom: 5px;
+        }
+        .char-counter {
+            float: right;
+            font-size: 0.875rem;
+            color: #666;
+        }
+        .char-counter.warning {
+            color: #ff9800;
+        }
+        .char-counter.danger {
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i> Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin}">Admin</a></li>
+            <li class="breadcrumb-item active">Roles</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header">Role Management</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="panel panel-inverse" data-sortable-id="table-basic-5">
+                    <!-- BEGIN panel-heading -->
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title">Role List</h4>
+                        <div class="panel-heading-btn">
+                            <!-- Only show Add button if user has CREATE permission -->
+                            <button th:if="${permissions.canCreate}"
+                                    class="btn btn-primary btn-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#roleModal"
+                                    onclick="openCreateModal()">
+                                <i class="fas fa-plus"></i> Add New Role
+                            </button>
+                        </div>
+                    </div>
+                    <!-- END panel-heading -->
+
+                    <!-- BEGIN panel-body -->
+                    <div class="panel-body">
+                        <!-- Alert Messages -->
+                        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle"></i> <span th:text="${successMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- BEGIN table-responsive -->
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0 align-middle">
+                                <thead>
+                                <tr>
+                                    <th width="10%">#</th>
+                                    <th width="25%">Role Name</th>
+                                    <th width="45%">Description</th>
+                                    <th width="20%" style="text-align: right">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${rolePage == null || rolePage.content.isEmpty()}">
+                                    <td colspan="4" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                        No roles found.
+                                        <span th:if="${permissions.canCreate}">Click "Add New Role" to create one.</span>
+                                    </td>
+                                </tr>
+                                <tr th:each="role, iterStat : ${rolePage.content}">
+                                    <td th:text="${currentPage * pageSize + iterStat.index + 1}"></td>
+                                    <td>
+                                        <span class="badge bg-primary" style="font-size: 14px;" th:text="${role.name}"></span>
+                                    </td>
+                                    <td th:text="${role.description}"></td>
+                                    <td style="text-align: right; white-space: nowrap;">
+                                        <!-- Only show Edit button if user has EDIT permission -->
+                                        <button th:if="${permissions.canEdit}"
+                                                class="btn btn-sm btn-warning me-1"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#roleModal"
+                                                th:attr="data-id=${role.id},
+                                                        data-name=${role.name},
+                                                        data-description=${role.description}"
+                                                onclick="openEditModal(this)">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </button>
+                                        <!-- Only show Delete button if user has DELETE permission -->
+                                        <a th:if="${permissions.canDelete}"
+                                           th:href="@{/admin/roles/delete/{id}(id=${role.id}, page=${currentPage}, size=${pageSize})}"
+                                           class="btn btn-sm btn-danger"
+                                           onclick="return confirm('Are you sure you want to delete this role? This action cannot be undone.')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- END table-responsive -->
+
+                        <!-- BEGIN Pagination -->
+                        <div class="pagination-container" th:if="${rolePage != null && !rolePage.content.isEmpty()}">
+                            <!-- Pagination Info -->
+                            <div class="pagination-info">
+                                Showing
+                                <strong th:text="${currentPage * pageSize + 1}"></strong>
+                                to
+                                <strong th:text="${currentPage * pageSize + rolePage.numberOfElements}"></strong>
+                                of
+                                <strong th:text="${totalElements}"></strong>
+                                entries
+                            </div>
+
+                            <!-- Pagination Controls -->
+                            <div class="pagination-controls">
+                                <!-- Page Size Selector -->
+                                <div class="page-size-selector">
+                                    <label for="pageSizeSelect">Show:</label>
+                                    <select id="pageSizeSelect" class="form-select form-select-sm"
+                                            onchange="changePageSize(this.value)">
+                                        <option value="10" th:selected="${pageSize == 10}">10</option>
+                                        <option value="25" th:selected="${pageSize == 25}">25</option>
+                                        <option value="50" th:selected="${pageSize == 50}">50</option>
+                                        <option value="100" th:selected="${pageSize == 100}">100</option>
+                                    </select>
+                                </div>
+
+                                <!-- Pagination Buttons -->
+                                <nav aria-label="Page navigation">
+                                    <ul class="pagination">
+                                        <!-- First Page Button -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/roles(page=0, size=${pageSize})}"
+                                               aria-label="First">
+                                                <i class="fas fa-angle-double-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Previous Button -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/roles(page=${currentPage - 1}, size=${pageSize})}"
+                                               aria-label="Previous">
+                                                <i class="fas fa-chevron-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Page Numbers -->
+                                        <li class="page-item"
+                                            th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                                            th:if="${i >= (currentPage - 2 > 0 ? currentPage - 2 : 0) && i <= (currentPage + 2 < totalPages ? currentPage + 2 : totalPages - 1)}"
+                                            th:classappend="${i == currentPage} ? 'active'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/roles(page=${i}, size=${pageSize})}"
+                                               th:text="${i + 1}"></a>
+                                        </li>
+
+                                        <!-- Next Button -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/roles(page=${currentPage + 1}, size=${pageSize})}"
+                                               aria-label="Next">
+                                                <i class="fas fa-chevron-right"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Last Page Button -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/roles(page=${totalPages - 1}, size=${pageSize})}"
+                                               aria-label="Last">
+                                                <i class="fas fa-angle-double-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        <!-- END Pagination -->
+
+                    </div>
+                    <!-- END panel-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BEGIN Role Modal -->
+    <div class="modal fade" id="roleModal" tabindex="-1" aria-labelledby="roleModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form th:action="@{/admin/roles/save}" method="post" id="roleForm" novalidate>
+                    <input type="hidden" name="page" th:value="${currentPage}">
+                    <input type="hidden" name="size" th:value="${pageSize}">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="roleModalLabel">Add Role</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="id" id="id"/>
+
+                        <!-- Validation Info Box -->
+                        <div class="validation-info">
+                            <strong><i class="fas fa-info-circle"></i> Role Naming Rules:</strong>
+                            <ul>
+                                <li>Must be <strong>UPPERCASE</strong> (e.g., ADMIN, USER, MANAGER)</li>
+                                <li>Start with a <strong>letter</strong></li>
+                                <li>Use only letters, numbers, and underscores (_)</li>
+                                <li>No spaces allowed - use underscores instead</li>
+                                <li>2-50 characters in length</li>
+                                <li>Don't include "ROLE_" prefix (added automatically)</li>
+                            </ul>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="name" class="form-label">
+                                Role Name <span class="text-danger">*</span>
+                                <span class="char-counter" id="nameCounter">0/50</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="name"
+                                   name="name"
+                                   required
+                                   minlength="2"
+                                   maxlength="50"
+                                   pattern="[A-Z][A-Z0-9_]*"
+                                   placeholder="e.g., ADMIN, USER, MANAGER, SUPER_ADMIN"
+                                   oninput="validateRoleName(this); updateCharCounter('name', 50)">
+                            <div class="invalid-feedback" id="name-error"></div>
+                            <small class="text-muted">
+                                <i class="fas fa-lightbulb"></i>
+                                Examples: ADMIN, USER, MANAGER, EDITOR, VIEWER, SUPER_ADMIN
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">
+                                Description (Optional)
+                                <span class="char-counter" id="descriptionCounter">0/500</span>
+                            </label>
+                            <textarea class="form-control"
+                                      id="description"
+                                      name="description"
+                                      rows="4"
+                                      maxlength="500"
+                                      placeholder="Enter a brief description of this role's purpose, permissions, and responsibilities"
+                                      oninput="updateCharCounter('description', 500)"></textarea>
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                Describe what permissions and access this role provides
+                            </small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Save Role
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- END Role Modal -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var canCreate = /*[[${permissions.canCreate}]]*/ false;
+        var canEdit = /*[[${permissions.canEdit}]]*/ false;
+        var currentPage = /*[[${currentPage}]]*/ 0;
+        var pageSize = /*[[${pageSize}]]*/ 10;
+
+        // Reserved role names
+        const RESERVED_NAMES = ['SYSTEM', 'ROOT', 'SUPERADMIN', 'ANONYMOUS'];
+
+        // Form validation
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('roleForm');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    if (!validateForm()) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                });
+
+                // Real-time validation on input
+                const nameInput = document.getElementById('name');
+                if (nameInput) {
+                    nameInput.addEventListener('input', function() {
+                        validateRoleName(this);
+                    });
+                    nameInput.addEventListener('blur', function() {
+                        validateRoleName(this);
+                    });
+                }
+            }
+        });
+
+        function validateRoleName(input) {
+            const errorDiv = document.getElementById('name-error');
+            const value = input.value.trim();
+            let isValid = true;
+            let errorMessage = '';
+
+            // Required validation
+            if (!value) {
+                isValid = false;
+                errorMessage = 'Role name is required';
+            }
+            // Length validation
+            else if (value.length < 2) {
+                isValid = false;
+                errorMessage = 'Role name must be at least 2 characters';
+            }
+            else if (value.length > 50) {
+                isValid = false;
+                errorMessage = 'Role name cannot exceed 50 characters';
+            }
+            // Uppercase validation
+            else if (value !== value.toUpperCase()) {
+                isValid = false;
+                errorMessage = 'Role name must be UPPERCASE';
+            }
+            // Pattern validation
+            else if (!/^[A-Z][A-Z0-9_]*$/.test(value)) {
+                isValid = false;
+                if (/\s/.test(value)) {
+                    errorMessage = 'Role name cannot contain spaces. Use underscores instead';
+                } else if (!/^[A-Z]/.test(value)) {
+                    errorMessage = 'Role name must start with a letter';
+                } else {
+                    errorMessage = 'Role name can only contain uppercase letters, numbers, and underscores';
+                }
+            }
+            // ROLE_ prefix check
+            else if (value.startsWith('ROLE_')) {
+                isValid = false;
+                errorMessage = 'Do not include "ROLE_" prefix - Spring Security adds it automatically';
+            }
+            // Reserved names check
+            else if (RESERVED_NAMES.includes(value.toUpperCase())) {
+                isValid = false;
+                errorMessage = 'This role name is reserved by the system';
+            }
+
+            if (isValid) {
+                input.classList.remove('is-invalid');
+                input.classList.add('is-valid');
+                errorDiv.textContent = '';
+            } else {
+                input.classList.remove('is-valid');
+                input.classList.add('is-invalid');
+                errorDiv.textContent = errorMessage;
+            }
+
+            return isValid;
+        }
+
+        function validateForm() {
+            const nameInput = document.getElementById('name');
+            let isValid = true;
+
+            // Validate role name
+            if (!validateRoleName(nameInput)) {
+                isValid = false;
+            }
+
+            if (!isValid) {
+                alert('Please correct the validation errors before submitting');
+            }
+
+            return isValid;
+        }
+
+        function updateCharCounter(fieldId, maxLength) {
+            const field = document.getElementById(fieldId);
+            const counter = document.getElementById(fieldId + 'Counter');
+            const length = field.value.length;
+
+            counter.textContent = length + '/' + maxLength;
+
+            // Color coding
+            counter.classList.remove('warning', 'danger');
+            if (length > maxLength * 0.9) {
+                counter.classList.add('danger');
+            } else if (length > maxLength * 0.7) {
+                counter.classList.add('warning');
+            }
+        }
+
+        function openCreateModal() {
+            if (!canCreate) {
+                alert('You do not have permission to create roles.');
+                return;
+            }
+
+            document.getElementById('roleModalLabel').textContent = 'Add Role';
+            const form = document.getElementById('roleForm');
+            form.reset();
+
+            // Clear validation states
+            form.querySelectorAll('.is-invalid, .is-valid').forEach(el => {
+                el.classList.remove('is-invalid', 'is-valid');
+            });
+            form.querySelectorAll('.invalid-feedback').forEach(el => {
+                el.textContent = '';
+            });
+
+            document.getElementById('id').value = '';
+
+            // Reset character counters
+            updateCharCounter('name', 50);
+            updateCharCounter('description', 500);
+
+            // Set current page and size in form
+            document.querySelector('input[name="page"]').value = currentPage;
+            document.querySelector('input[name="size"]').value = pageSize;
+        }
+
+        function openEditModal(button) {
+            if (!canEdit) {
+                alert('You do not have permission to edit roles.');
+                return;
+            }
+
+            var id = button.getAttribute('data-id');
+            var name = button.getAttribute('data-name');
+            var description = button.getAttribute('data-description');
+
+            document.getElementById('roleModalLabel').textContent = 'Edit Role';
+
+            const form = document.getElementById('roleForm');
+            // Clear validation states
+            form.querySelectorAll('.is-invalid, .is-valid').forEach(el => {
+                el.classList.remove('is-invalid', 'is-valid');
+            });
+            form.querySelectorAll('.invalid-feedback').forEach(el => {
+                el.textContent = '';
+            });
+
+            document.getElementById('id').value = id;
+            document.getElementById('name').value = name || '';
+            document.getElementById('description').value = description || '';
+
+            // Update character counters
+            updateCharCounter('name', 50);
+            updateCharCounter('description', 500);
+
+            // Set current page and size in form
+            document.querySelector('input[name="page"]').value = currentPage;
+            document.querySelector('input[name="size"]').value = pageSize;
+        }
+
+        function changePageSize(newSize) {
+            window.location.href = '/admin/roles?page=0&size=' + newSize;
+        }
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Menu Tree Node Fragment -->
+<div th:fragment="menuNode(menu, level)">
+    <div class="tree-node" th:classappend="'tree-level-' + ${level} + (${!menu.active} ? ' inactive-menu' : '')">
+        <!-- Expand/Collapse Icon -->
+        <span th:id="'expand-' + ${menu.id}"
+              class="expand-icon"
+              th:classappend="${menu.children != null && !menu.children.isEmpty()} ? 'collapsed' : 'no-children'"
+              th:data-menu-id="${menu.id}"
+              onclick="toggleNodeByData(this)"></span>
+
+        <!-- Menu Icon -->
+<!--        <span class="menu-icon">-->
+<!--            <i th:if="${menu.icon}" th:class="${menu.icon}"></i>-->
+<!--            <i th:unless="${menu.icon}" class="fas fa-circle" style="font-size: 8px;"></i>-->
+<!--        </span>-->
+
+        <!-- Menu Name -->
+        <span class="menu-name" th:text="${menu.name}"></span>
+
+        <!-- Menu URL -->
+        <span class="menu-url" th:text="${menu.url}"></span>
+
+        <!-- Status Badge -->
+        <span class="menu-status">
+            <span th:if="${menu.active}" class="badge bg-success">Active</span>
+            <span th:unless="${menu.active}" class="badge bg-secondary">Inactive</span>
+        </span>
+
+        <!-- Action Buttons -->
+        <span class="action-icons">
+            <!-- View Button -->
+            <button class="action-btn btn-view"
+                    title="View Details"
+                    th:data-menu-id="${menu.id}"
+                    onclick="viewMenuByData(this)">
+                <i class="fas fa-eye"></i>
+            </button>
+
+            <!-- Add Child Button -->
+            <button th:if="${permissions.canCreate}"
+                    class="action-btn btn-add-child"
+                    title="Add Child Menu"
+                    th:data-menu-id="${menu.id}"
+                    th:data-menu-name="${menu.name}"
+                    onclick="openCreateChildModalByData(this)">
+                <i class="fas fa-plus-circle"></i>
+            </button>
+
+            <!-- Toggle Status Button -->
+            <button th:if="${permissions.canEdit}"
+                    class="action-btn btn-toggle-status"
+                    title="Active/InActive"
+                    th:data-menu-id="${menu.id}"
+                    onclick="toggleStatusByData(this)">
+                <i class="fas fa-power-off"></i>
+            </button>
+
+            <!-- Edit Button -->
+            <button th:if="${permissions.canEdit}"
+                    class="action-btn btn-edit"
+                    title="Edit Menu"
+                    th:data-menu-id="${menu.id}"
+                    onclick="editMenuByData(this)">
+                <i class="fas fa-edit"></i>
+            </button>
+
+            <!-- Delete Button -->
+            <button th:if="${permissions.canDelete}"
+                    class="action-btn btn-delete"
+                    title="Delete Menu"
+                    th:data-menu-id="${menu.id}"
+                    th:data-menu-name="${menu.name}"
+                    onclick="deleteMenuByData(this)">
+                <i class="fas fa-trash"></i>
+            </button>
+        </span>
+    </div>
+
+    <!-- Children Container -->
+    <div th:if="${menu.children != null && !menu.children.isEmpty()}"
+         th:id="'children-' + ${menu.id}"
+         class="tree-children">
+        <div th:each="child : ${menu.children}">
+            <div th:replace="~{fragments/menuTreeNode :: menuNode(menu=${child}, level=${level + 1})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

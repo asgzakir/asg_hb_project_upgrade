@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">Employee Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .pagination-info {
+            color: #666;
+            font-size: 14px;
+        }
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .page-size-selector select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .pagination {
+            margin: 0;
+        }
+        .pagination .page-link {
+            color: #348fe2;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            margin: 0 2px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .pagination .page-link:hover {
+            background-color: #348fe2;
+            color: white;
+            border-color: #348fe2;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #348fe2;
+            border-color: #348fe2;
+            color: white;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #ccc;
+            pointer-events: none;
+        }
+        .is-invalid {
+            border-color: #dc3545;
+        }
+        .invalid-feedback {
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .required-field::after {
+            content: " *";
+            color: red;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i> Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/hrm/hrm_employees/..}">HRM</a></li>
+            <li class="breadcrumb-item active">Employee Management</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header">Employee Management</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="panel panel-inverse" data-sortable-id="table-basic-5">
+                    <!-- BEGIN panel-heading -->
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title">Employees List</h4>
+                        <div class="panel-heading-btn">
+                            <!-- Only show Add button if user has CREATE permission -->
+                            <button th:if="${permissions.canCreate}" class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                                    data-bs-target="#hrmEmployeesModal" onclick="openCreateModal()">
+                                <i class="fas fa-plus"></i> Add New Employee
+                            </button>
+                        </div>
+                    </div>
+                    <!-- END panel-heading -->
+
+                    <!-- BEGIN panel-body -->
+                    <div class="panel-body">
+                        <!-- Alert Messages -->
+                        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+                            <span th:text="${successMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <span th:text="${errorMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- BEGIN table-responsive -->
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0 align-middle">
+                                <thead>
+                                <tr>
+                                    <th width="5%">SL</th>
+                                    <th>Code</th>
+                                    <th>Name</th>
+                                    <th>Name (Bangla)</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th>Mobile No</th>
+                                    <th>Email</th>
+                                    <th>Employee Type</th>
+                                    <th>Joining Date</th>
+                                    <th width="8%">Status</th>
+                                    <th width="15%" style="text-align: right">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${hrmEmployeesPage == null || hrmEmployeesPage.content.isEmpty()}">
+                                    <td colspan="100" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                        No employees found.
+                                        <span th:if="${permissions.canCreate}">Click "Add New Employee" to create one.</span>
+                                    </td>
+                                </tr>
+                                <tr th:each="hrmEmployees, iterStat : ${hrmEmployeesPage.content}">
+                                    <td th:text="${hrmEmployeesPage.number * hrmEmployeesPage.size + iterStat.count}"></td>
+                                    <td th:text="${hrmEmployees.code}"></td>
+                                    <td th:text="${hrmEmployees.name}"></td>
+                                    <td th:text="${hrmEmployees.nameBangla}"></td>
+                                    <td th:text="${hrmEmployees.departmentsName}"></td>
+                                    <td th:text="${hrmEmployees.designationsName}"></td>
+                                    <td th:text="${hrmEmployees.mobileNo}"></td>
+                                    <td th:text="${hrmEmployees.email}"></td>
+                                    <td th:text="${hrmEmployees.employeeType}"></td>
+                                    <td th:text="${hrmEmployees.joiningDate}"></td>
+                                    <td>
+                                        <span th:if="${hrmEmployees.status}" class="badge bg-success">Active</span>
+                                        <span th:unless="${hrmEmployees.status}" class="badge bg-danger">Inactive</span>
+                                    </td>
+                                    <td style="text-align: right; white-space: nowrap;">
+                                        <!-- Only show Edit button if user has EDIT permission -->
+                                        <button th:if="${permissions.canEdit}"
+                                                class="btn btn-sm btn-warning me-1"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#hrmEmployeesModal"
+                                                th:onclick="'openEditModal(this)'"
+                                                th:attr="data-id=${hrmEmployees.id},
+                                                        data-code=${hrmEmployees.code},
+                                                        data-departments-id=${hrmEmployees.departmentsId},
+                                                        data-designations-id=${hrmEmployees.designationsId},
+                                                        data-name=${hrmEmployees.name},
+                                                        data-name-bangla=${hrmEmployees.nameBangla},
+                                                        data-mobile-no=${hrmEmployees.mobileNo},
+                                                        data-email=${hrmEmployees.email},
+                                                        data-marital-status=${hrmEmployees.maritalStatus},
+                                                        data-spouse-name=${hrmEmployees.spouseName},
+                                                        data-father-name=${hrmEmployees.fatherName},
+                                                        data-mother-name=${hrmEmployees.motherName},
+                                                        data-gender=${hrmEmployees.gender},
+                                                        data-date-of-birth=${hrmEmployees.dateOfBirth},
+                                                        data-nid-number=${hrmEmployees.nidNumber},
+                                                        data-joining-date=${hrmEmployees.joiningDate},
+                                                        data-employee-type=${hrmEmployees.employeeType},
+                                                        data-present-address=${hrmEmployees.presentAddress},
+                                                        data-permanent-address=${hrmEmployees.permanentAddress},
+                                                        data-emergency-contact-name=${hrmEmployees.emergencyContactName},
+                                                        data-emergency-contact-number=${hrmEmployees.emergencyContactNumber},
+                                                        data-status=${hrmEmployees.status}">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </button>
+
+                                        <!-- Only show Delete button if user has DELETE permission -->
+                                        <a th:if="${permissions.canDelete}"
+                                           th:href="@{/hrm/hrm_employees/delete/{id}(id=${hrmEmployees.id},page=${currentPage},size=${pageSize})}"
+                                           class="btn btn-sm btn-danger"
+                                           onclick="return confirm('Are you sure you want to delete this employee?');">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- END table-responsive -->
+
+                        <!-- BEGIN pagination -->
+                        <div class="pagination-container">
+                            <!-- Show results info -->
+                            <div class="pagination-info">
+                                Showing <span th:text="${hrmEmployeesPage.number * hrmEmployeesPage.size + 1}"></span>
+                                to <span th:text="${(hrmEmployeesPage.number + 1) * hrmEmployeesPage.size > hrmEmployeesPage.totalElements ? hrmEmployeesPage.totalElements : (hrmEmployeesPage.number + 1) * hrmEmployeesPage.size}"></span>
+                                of <span th:text="${hrmEmployeesPage.totalElements}"></span> entries
+                            </div>
+
+                            <div class="pagination-controls">
+                                <!-- Page size selector -->
+                                <div class="page-size-selector">
+                                    <label>Show:</label>
+                                    <select onchange="changePageSize(this.value)" th:value="${pageSize}">
+                                        <option value="5" th:selected="${pageSize} == 5">5</option>
+                                        <option value="10" th:selected="${pageSize} == 10">10</option>
+                                        <option value="20" th:selected="${pageSize} == 20">20</option>
+                                        <option value="50" th:selected="${pageSize} == 50">50</option>
+                                        <option value="100" th:selected="${pageSize} == 100">100</option>
+                                    </select>
+                                </div>
+
+                                <!-- Pagination buttons -->
+                                <nav aria-label="Page navigation">
+                                    <ul class="pagination">
+                                        <!-- First page -->
+                                        <li class="page-item" th:classappend="${currentPage} == 0 ? 'disabled'">
+                                            <a class="page-link" th:href="@{/hrm/hrm_employees(page=0, size=${pageSize})}">
+                                                <i class="fas fa-angle-double-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Previous page -->
+                                        <li class="page-item" th:classappend="${currentPage} == 0 ? 'disabled'">
+                                            <a class="page-link" th:href="@{/hrm/hrm_employees(page=${currentPage - 1}, size=${pageSize})}">
+                                                <i class="fas fa-angle-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Page numbers (show only nearby pages) -->
+                                        <li class="page-item"
+                                            th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}"
+                                            th:if="${pageNum >= (currentPage - 2) && pageNum <= (currentPage + 2)}"
+                                            th:classappend="${pageNum == currentPage} ? 'active'">
+                                            <a class="page-link" th:href="@{/hrm/hrm_employees(page=${pageNum}, size=${pageSize})}" th:text="${pageNum + 1}"></a>
+                                        </li>
+
+                                        <!-- Next page -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link" th:href="@{/hrm/hrm_employees(page=${currentPage + 1}, size=${pageSize})}">
+                                                <i class="fas fa-angle-right"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Last page -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link" th:href="@{/hrm/hrm_employees(page=${totalPages - 1}, size=${pageSize})}">
+                                                <i class="fas fa-angle-double-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        <!-- END pagination -->
+                    </div>
+                    <!-- END panel-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BEGIN HrmEmployees Modal - Only render if user has CREATE or EDIT permission -->
+    <div th:if="${permissions.canCreate || permissions.canEdit}"
+         class="modal fade"
+         id="hrmEmployeesModal"
+         tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <form th:action="@{/hrm/hrm_employees/save}" method="post" id="hrmEmployeesForm" novalidate>
+                    <input type="hidden" name="page" th:value="${currentPage}">
+                    <input type="hidden" name="size" th:value="${pageSize}">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="hrmEmployeesModalLabel">Add Employee</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="id" id="hrmEmployeesId">
+                        <input type="hidden" name="code" id="hrmEmployeesCode">
+                        <!-- Hidden input for status to ensure it's always submitted -->
+                        <input type="hidden" name="status" id="statusHidden" value="true">
+
+                        <!-- Personal Information Section -->
+                        <h6 class="mb-3 text-primary"><i class="fas fa-user"></i> Personal Information</h6>
+                        <div class="row">
+                            <div class="col-md-3 mb-3" id="codeDisplayDiv" style="display: none;">
+                                <label class="form-label">Code</label>
+                                <input type="text" class="form-control" id="codeDisplay" readonly>
+                                <small class="form-text text-muted">Auto-generated</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="name" class="form-label required-field">Name</label>
+                                <input type="text" class="form-control" id="name" name="name"
+                                       minlength="2" maxlength="255" required>
+                                <div class="invalid-feedback">Please enter employee name (2-255 characters)</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="nameBangla" class="form-label">Name (Bangla)</label>
+                                <input type="text" class="form-control" id="nameBangla" name="nameBangla" maxlength="255">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="mobileNo" class="form-label required-field">Mobile No</label>
+                                <input type="text" class="form-control" id="mobileNo" name="mobileNo"
+                                       pattern="^(\+8801|01)[3-9]\d{8}$"
+                                       placeholder="01XXXXXXXXX" maxlength="15" required>
+                                <div class="invalid-feedback">Enter valid BD mobile (e.g., 01712345678)</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="email" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email" name="email" maxlength="255">
+                                <div class="invalid-feedback">Please enter a valid email address</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="gender" class="form-label required-field">Gender</label>
+                                <select class="form-select" id="gender" name="gender" required>
+                                    <option value="">Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="dateOfBirth" class="form-label">Date Of Birth</label>
+                                <input type="date" class="form-control" id="dateOfBirth" name="dateOfBirth">
+                                <div class="invalid-feedback">Employee must be at least 18 years old</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="nidNumber" class="form-label">NID Number</label>
+                                <input type="text" class="form-control" id="nidNumber" name="nidNumber"
+                                       pattern="^\d{10}$|^\d{13}$|^\d{17}$"
+                                       placeholder="10, 13, or 17 digits" maxlength="17">
+                                <div class="invalid-feedback">NID must be 10, 13, or 17 digits</div>
+                            </div>
+                        </div>
+
+                        <!-- Family Information Section -->
+                        <h6 class="mb-3 mt-3 text-primary"><i class="fas fa-users"></i> Family Information</h6>
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label for="maritalStatus" class="form-label">Marital Status</label>
+                                <select class="form-select" id="maritalStatus" name="maritalStatus">
+                                    <option value="">Select Status</option>
+                                    <option value="Single">Single</option>
+                                    <option value="Married">Married</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="spouseName" class="form-label">Spouse Name</label>
+                                <input type="text" class="form-control" id="spouseName" name="spouseName" maxlength="255">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="fatherName" class="form-label">Father Name</label>
+                                <input type="text" class="form-control" id="fatherName" name="fatherName" maxlength="255">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="motherName" class="form-label">Mother Name</label>
+                                <input type="text" class="form-control" id="motherName" name="motherName" maxlength="255">
+                            </div>
+                        </div>
+
+                        <!-- Employment Information Section -->
+                        <h6 class="mb-3 mt-3 text-primary"><i class="fas fa-briefcase"></i> Employment Information</h6>
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label for="departmentsId" class="form-label required-field">Department</label>
+                                <select class="form-select" id="departmentsId" name="departmentsId" required>
+                                    <option value="">Select Department</option>
+                                    <option th:each="dept : ${departments}"
+                                            th:value="${dept.id}"
+                                            th:text="${dept.name}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="designationsId" class="form-label required-field">Designation</label>
+                                <select class="form-select" id="designationsId" name="designationsId" required>
+                                    <option value="">Select Designation</option>
+                                    <option th:each="desig : ${designations}"
+                                            th:value="${desig.id}"
+                                            th:text="${desig.name}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="joiningDate" class="form-label">Joining Date</label>
+                                <input type="date" class="form-control" id="joiningDate" name="joiningDate">
+                                <div class="invalid-feedback">Joining date cannot be in the future</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="employeeType" class="form-label">Employee Type</label>
+                                <select class="form-select" id="employeeType" name="employeeType">
+                                    <option value="">Select Type</option>
+                                    <option value="Permanent">Permanent</option>
+                                    <option value="Provision">Provision</option>
+                                    <option value="Contract">Contract</option>
+                                    <option value="Daily Labor">Daily Labor</option>
+                                    <option value="Part-time">Part-time</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Contact Information Section -->
+                        <h6 class="mb-3 mt-3 text-primary"><i class="fas fa-map-marker-alt"></i> Contact Information</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="presentAddress" class="form-label">Present Address</label>
+                                <textarea class="form-control" id="presentAddress" name="presentAddress"
+                                          rows="2" maxlength="500"></textarea>
+                                <small class="text-muted">Max 500 characters</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="permanentAddress" class="form-label">Permanent Address</label>
+                                <textarea class="form-control" id="permanentAddress" name="permanentAddress"
+                                          rows="2" maxlength="500"></textarea>
+                                <small class="text-muted">Max 500 characters</small>
+                            </div>
+                        </div>
+
+                        <!-- Emergency Contact Section -->
+                        <h6 class="mb-3 mt-3 text-primary"><i class="fas fa-phone-alt"></i> Emergency Contact</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="emergencyContactName" class="form-label">Emergency Contact Name</label>
+                                <input type="text" class="form-control" id="emergencyContactName"
+                                       name="emergencyContactName" maxlength="255">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="emergencyContactNumber" class="form-label">Emergency Contact Number</label>
+                                <input type="text" class="form-control" id="emergencyContactNumber"
+                                       name="emergencyContactNumber"
+                                       pattern="^(\+8801|01)[3-9]\d{8}$"
+                                       placeholder="01XXXXXXXXX" maxlength="15">
+                                <div class="invalid-feedback">Enter valid BD mobile (e.g., 01712345678)</div>
+                            </div>
+                        </div>
+
+                        <!-- Status Section -->
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="statusCheckbox" checked
+                                           onchange="document.getElementById('statusHidden').value = this.checked ? 'true' : 'false'">
+                                    <label class="form-check-label" for="statusCheckbox">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- END HrmEmployees Modal -->
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var currentPage = /*[[${currentPage}]]*/ 0;
+        var pageSize = /*[[${pageSize}]]*/ 10;
+
+        // Form validation
+        (function() {
+            'use strict';
+            var forms = document.querySelectorAll('.needs-validation');
+            Array.prototype.slice.call(forms).forEach(function(form) {
+                form.addEventListener('submit', function(event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    form.classList.add('was-validated');
+                }, false);
+            });
+        })();
+
+        // Custom validation functions
+        function validateAge() {
+            var dob = document.getElementById('dateOfBirth').value;
+            if (dob) {
+                var birthDate = new Date(dob);
+                var today = new Date();
+                var age = today.getFullYear() - birthDate.getFullYear();
+                var m = today.getMonth() - birthDate.getMonth();
+                if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+                    age--;
+                }
+
+                if (age < 18) {
+                    document.getElementById('dateOfBirth').setCustomValidity('Employee must be at least 18 years old');
+                    return false;
+                } else if (age > 100) {
+                    document.getElementById('dateOfBirth').setCustomValidity('Invalid date of birth');
+                    return false;
+                } else {
+                    document.getElementById('dateOfBirth').setCustomValidity('');
+                    return true;
+                }
+            }
+            return true;
+        }
+
+        function validateJoiningDate() {
+            var joiningDate = document.getElementById('joiningDate').value;
+            var dob = document.getElementById('dateOfBirth').value;
+
+            if (joiningDate && dob) {
+                if (new Date(joiningDate) < new Date(dob)) {
+                    document.getElementById('joiningDate').setCustomValidity('Joining date cannot be before date of birth');
+                    return false;
+                }
+            }
+
+            if (joiningDate && new Date(joiningDate) > new Date()) {
+                document.getElementById('joiningDate').setCustomValidity('Joining date cannot be in the future');
+                return false;
+            }
+
+            document.getElementById('joiningDate').setCustomValidity('');
+            return true;
+        }
+
+        // Add event listeners for validation
+        document.addEventListener('DOMContentLoaded', function() {
+            var dobField = document.getElementById('dateOfBirth');
+            var joiningField = document.getElementById('joiningDate');
+
+            if (dobField) {
+                dobField.addEventListener('change', validateAge);
+            }
+
+            if (joiningField) {
+                joiningField.addEventListener('change', validateJoiningDate);
+            }
+        });
+
+        function openCreateModal() {
+            document.getElementById('hrmEmployeesModalLabel').textContent = 'Add Employee';
+            document.getElementById('hrmEmployeesForm').reset();
+            document.getElementById('hrmEmployeesForm').classList.remove('was-validated');
+            document.getElementById('hrmEmployeesId').value = '';
+            document.getElementById('hrmEmployeesCode').value = '';
+            document.getElementById('codeDisplay').value = '';
+            document.getElementById('codeDisplayDiv').style.display = 'none';
+            document.getElementById('statusCheckbox').checked = true;
+            document.getElementById('statusHidden').value = 'true';
+        }
+
+        function openEditModal(button) {
+            var id = button.getAttribute('data-id');
+            var code = button.getAttribute('data-code');
+            var name = button.getAttribute('data-name');
+            var nameBangla = button.getAttribute('data-name-bangla');
+            var mobileNo = button.getAttribute('data-mobile-no');
+            var email = button.getAttribute('data-email');
+            var maritalStatus = button.getAttribute('data-marital-status');
+            var spouseName = button.getAttribute('data-spouse-name');
+            var fatherName = button.getAttribute('data-father-name');
+            var motherName = button.getAttribute('data-mother-name');
+            var gender = button.getAttribute('data-gender');
+            var dateOfBirth = button.getAttribute('data-date-of-birth');
+            var nidNumber = button.getAttribute('data-nid-number');
+            var joiningDate = button.getAttribute('data-joining-date');
+            var employeeType = button.getAttribute('data-employee-type');
+            var presentAddress = button.getAttribute('data-present-address');
+            var permanentAddress = button.getAttribute('data-permanent-address');
+			var emergencyContactName = button.getAttribute('data-emergency-contact-name');
+			var emergencyContactNumber = button.getAttribute('data-emergency-contact-number');
+			var departmentsId = button.getAttribute('data-departments-id');
+			var designationsId = button.getAttribute('data-designations-id');
+			var status = button.getAttribute('data-status') === 'true';
+
+
+			document.getElementById('hrmEmployeesForm').classList.remove('was-validated');
+			document.getElementById('hrmEmployeesModalLabel').textContent = 'Edit Employee';
+			document.getElementById('hrmEmployeesId').value = id;
+			document.getElementById('hrmEmployeesCode').value = code || '';
+			document.getElementById('codeDisplay').value = code || '';
+			document.getElementById('codeDisplayDiv').style.display = 'block';
+			document.getElementById('name').value = name || '';
+			document.getElementById('nameBangla').value = nameBangla || '';
+			document.getElementById('mobileNo').value = mobileNo || '';
+			document.getElementById('email').value = email || '';
+			document.getElementById('maritalStatus').value = maritalStatus || '';
+			document.getElementById('spouseName').value = spouseName || '';
+			document.getElementById('fatherName').value = fatherName || '';
+			document.getElementById('motherName').value = motherName || '';
+			document.getElementById('gender').value = gender || '';
+			document.getElementById('dateOfBirth').value = dateOfBirth || '';
+			document.getElementById('nidNumber').value = nidNumber || '';
+			document.getElementById('joiningDate').value = joiningDate || '';
+			document.getElementById('employeeType').value = employeeType || '';
+			document.getElementById('presentAddress').value = presentAddress || '';
+			document.getElementById('permanentAddress').value = permanentAddress || '';
+			document.getElementById('emergencyContactName').value = emergencyContactName || '';
+			document.getElementById('emergencyContactNumber').value = emergencyContactNumber || '';
+			document.getElementById('departmentsId').value = departmentsId || '';
+			document.getElementById('designationsId').value = designationsId || '';
+			document.getElementById('statusCheckbox').checked = status;
+			document.getElementById('statusHidden').value = status.toString();
+		}
+
+		function changePageSize(newSize) {
+			window.location.href = '/hrm/hrm_employees?page=0&size=' + newSize;
+		}
+		/*]]>*/
+    </script>
+</div>
+</body>
+</html>

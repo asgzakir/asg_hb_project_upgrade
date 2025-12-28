@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title>Role Menu Assignment</title>
+    <style>
+        .role-card {
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: white;
+        }
+        .role-card:hover {
+            border-color: #007bff;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            transform: translateY(-5px);
+        }
+        .role-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .role-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            margin-right: 20px;
+        }
+        .role-info h4 {
+            margin: 0;
+            color: #333;
+        }
+        .role-info p {
+            margin: 5px 0 0 0;
+            color: #666;
+        }
+        .role-stats {
+            display: flex;
+            justify-content: space-around;
+            padding-top: 15px;
+            border-top: 1px solid #dee2e6;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+        }
+        .page-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    <div id="content" class="app-content">
+        <div class="container-fluid mt-3">
+
+            <!-- Page Header -->
+            <div class="page-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="mb-2"><i class="fas fa-users-cog"></i> Role Menu Assignment</h2>
+                        <h6 class="mb-0"> [Assign menus and permissions to roles]</h6>
+                    </div>
+                    <a th:href="@{/admin/roles}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-arrow-left"></i> Back to Roles
+                    </a>
+                </div>
+            </div>
+
+            <!-- Role Cards Grid -->
+            <div class="row">
+                <div class="col-md-3" th:each="role : ${roles}">
+                    <div class="role-card">
+                        <div class="role-card-header">
+                            <div class="role-icon">
+                                <i class="fas fa-user-shield"></i>
+                            </div>
+                            <div class="role-info">
+                                <h4 th:text="${role.name}">ADMIN</h4>
+                                <p th:text="${role.description}">Administrator Role</p>
+                            </div>
+                        </div>
+<!--                        <div class="role-stats">-->
+<!--                            <div class="stat-item">-->
+<!--                                <div class="stat-number">0</div>-->
+<!--                                <div class="stat-label">Menus</div>-->
+<!--                            </div>-->
+<!--                            <div class="stat-item">-->
+<!--                                <div class="stat-number">0</div>-->
+<!--                                <div class="stat-label">Permissions</div>-->
+<!--                            </div>-->
+<!--                        </div>-->
+                        <div class="mt-3 text-center">
+                            <a th:href="@{/admin/roles/menu-assignment/assign/{roleId}(roleId=${role.id})}"
+                               class="btn btn-primary w-100">
+                                <i class="fas fa-edit"></i> Manage Menus
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div th:if="${#lists.isEmpty(roles)}" class="text-center py-5">
+                <i class="fas fa-users fa-5x text-muted mb-3"></i>
+                <h4 class="text-muted">No roles found</h4>
+                <p class="text-muted">Create roles first to assign menus</p>
+                <a th:href="@{/admin/roles/new}" class="btn btn-primary mt-3">
+                    <i class="fas fa-plus"></i> Create Role
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title layout:title-pattern="$CONTENT_TITLE - $LAYOUT_TITLE" th:text="${title}">ASG</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Your existing CSS -->
+    <link th:href="@{/css/app.min.css}" rel="stylesheet"/>
+    <link th:href="@{/css/vendor.min.css}" rel="stylesheet"/>
+    <link th:href="@{/css/application.css}" rel="stylesheet"/>
+    <link th:href="@{/css/dataTables/dataTables.bootstrap5.min.css}" rel="stylesheet"/>
+    <link th:href="@{/css/dataTables/responsive.bootstrap5.min.css}" rel="stylesheet"/>
+    <link th:href="@{/css/plugins/select2.min.css}" rel="stylesheet"/>
+    <link th:href="@{/css/plugins/bootstrap-datepicker.min.css}" rel="stylesheet"/>
+
+</head>
+<body>
+
+<!-- BEGIN #loader -->
+<div id="loader" class="app-loader">
+    <span class="spinner"></span>
+</div>
+<!-- END #loader -->
+
+<div id="app" class="app app-header-fixed app-sidebar-fixed">
+    <div th:replace="fragments/header :: header"></div>
+    <div th:replace="fragments/menu :: sidebar"></div>
+    <div class="app-sidebar-bg" data-bs-theme="dark"></div>
+    <div class="app-sidebar-mobile-backdrop"><a href="#" data-dismiss="app-sidebar-mobile" class="stretched-link"></a></div>
+
+    <div layout:fragment="content"></div>
+
+</div>
+
+
+<!-- Your existing JS -->
+<script th:src="@{/js/vendor.min.js}"></script>
+<script th:src="@{/js/app.min.js}"></script>
+<script th:src="@{/js/dataTables/dataTables.min.js}"></script>
+<script th:src="@{/js/dataTables/dataTables.bootstrap5.min.js}"></script>
+<script th:src="@{/js/dataTables/dataTables.responsive.min.js}"></script>
+<script th:src="@{/js/dataTables/responsive.bootstrap5.min.js}"></script>
+<script th:src="@{/js/dataTables/table-manage-default.demo.js}"></script>
+<script th:src="@{/js/dataTables/highlight.min.js}"></script>
+<script th:src="@{/js/dataTables/render.highlight.js}"></script>
+<script th:src="@{/js/plugins/select2.min.js}"></script>
+<script th:src="@{/js/plugins/bootstrap-datepicker.js}"></script>
+<script th:src="@{/js/plugins/sweetalert.js}"></script>
+<script th:src="@{/js/plugins/parsley.min.js}"></script>
+<script th:src="@{/js/application.js}"></script>
+
+
+
+</body>
+</html>

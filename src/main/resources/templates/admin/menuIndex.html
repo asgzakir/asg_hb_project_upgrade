@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">Menu Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .pagination-info {
+            color: #666;
+            font-size: 14px;
+        }
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .page-size-selector select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .pagination {
+            margin: 0;
+        }
+        .pagination .page-link {
+            color: #348fe2;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            margin: 0 2px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .pagination .page-link:hover {
+            background-color: #348fe2;
+            color: white;
+            border-color: #348fe2;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #348fe2;
+            border-color: #348fe2;
+            color: white;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #ccc;
+            pointer-events: none;
+        }
+        .is-invalid {
+            border-color: #dc3545;
+        }
+        .invalid-feedback {
+            display: block;
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .required-field::after {
+            content: " *";
+            color: red;
+        }
+        .icon-preview {
+            display: inline-block;
+            width: 30px;
+            text-align: center;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i> Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin}">Admin</a></li>
+            <li class="breadcrumb-item active">Menus</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header">Menu Management</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="panel panel-inverse" data-sortable-id="table-basic-5">
+                    <!-- BEGIN panel-heading -->
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title">Menu List</h4>
+                        <div class="panel-heading-btn">
+                            <!-- Only show Add button if user has CREATE permission -->
+                            <button th:if="${permissions.canCreate}"
+                                    class="btn btn-primary btn-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#menuModal"
+                                    onclick="openCreateModal()">
+                                <i class="fas fa-plus"></i> Add New Menu
+                            </button>
+                        </div>
+                    </div>
+                    <!-- END panel-heading -->
+
+                    <!-- BEGIN panel-body -->
+                    <div class="panel-body">
+                        <!-- Alert Messages -->
+                        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+                            <span th:text="${successMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <span th:text="${errorMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- BEGIN table-responsive -->
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0 align-middle">
+                                <thead>
+                                <tr>
+                                    <th width="5%">#</th>
+                                    <th width="15%">Name</th>
+                                    <th width="12%">Parent</th>
+                                    <th width="20%">URL</th>
+                                    <th width="8%">Icon</th>
+                                    <th width="8%">Order</th>
+                                    <th width="8%">Status</th>
+                                    <th width="16%">Description</th>
+                                    <th width="8%" style="text-align: right">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${menuPage == null || menuPage.content.isEmpty()}">
+                                    <td colspan="9" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                        No menus found.
+                                        <span th:if="${permissions.canCreate}">Click "Add New Menu" to create one.</span>
+                                    </td>
+                                </tr>
+                                <tr th:each="menu, iterStat : ${menuPage.content}">
+                                    <td th:text="${currentPage * pageSize + iterStat.index + 1}"></td>
+                                    <td th:text="${menu.name}"></td>
+                                    <td th:text="${menu.parentName != null ? menu.parentName : '-'}"></td>
+                                    <td>
+                                        <code th:text="${menu.url}" class="text-primary"></code>
+                                    </td>
+                                    <td>
+                                        <i th:if="${menu.icon}" th:class="${menu.icon}"></i>
+                                        <span th:unless="${menu.icon}">-</span>
+                                    </td>
+                                    <td th:text="${menu.displayOrder}"></td>
+                                    <td>
+                                        <span th:if="${menu.active}" class="badge bg-success">Active</span>
+                                        <span th:unless="${menu.active}" class="badge bg-danger">Inactive</span>
+                                    </td>
+                                    <td th:text="${menu.description != null ? menu.description : '-'}"></td>
+                                    <td style="text-align: right; white-space: nowrap;">
+                                        <!-- Only show Edit button if user has EDIT permission -->
+                                        <button th:if="${permissions.canEdit}"
+                                                class="btn btn-sm btn-warning me-1"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#menuModal"
+                                                th:attr="data-id=${menu.id},
+                                                        data-name=${menu.name},
+                                                        data-url=${menu.url},
+                                                        data-icon=${menu.icon},
+                                                        data-order=${menu.displayOrder},
+                                                        data-parent-id=${menu.parentId},
+                                                        data-description=${menu.description},
+                                                        data-active=${menu.active}"
+                                                onclick="openEditModal(this)">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </button>
+                                        <!-- Only show Delete button if user has DELETE permission -->
+                                        <a th:if="${permissions.canDelete}"
+                                           th:href="@{/admin/menus/delete/{id}(id=${menu.id}, page=${currentPage}, size=${pageSize})}"
+                                           class="btn btn-sm btn-danger"
+                                           onclick="return confirm('Are you sure you want to delete this menu? All child menus will be detached.')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- END table-responsive -->
+
+                        <!-- BEGIN Pagination -->
+                        <div class="pagination-container" th:if="${menuPage != null && !menuPage.content.isEmpty()}">
+                            <!-- Pagination Info -->
+                            <div class="pagination-info">
+                                Showing
+                                <strong th:text="${currentPage * pageSize + 1}"></strong>
+                                to
+                                <strong th:text="${currentPage * pageSize + menuPage.numberOfElements}"></strong>
+                                of
+                                <strong th:text="${totalElements}"></strong>
+                                entries
+                            </div>
+
+                            <!-- Pagination Controls -->
+                            <div class="pagination-controls">
+                                <!-- Page Size Selector -->
+                                <div class="page-size-selector">
+                                    <label for="pageSizeSelect">Show:</label>
+                                    <select id="pageSizeSelect" class="form-select form-select-sm"
+                                            onchange="changePageSize(this.value)">
+                                        <option value="10" th:selected="${pageSize == 10}">10</option>
+                                        <option value="25" th:selected="${pageSize == 25}">25</option>
+                                        <option value="50" th:selected="${pageSize == 50}">50</option>
+                                        <option value="100" th:selected="${pageSize == 100}">100</option>
+                                    </select>
+                                </div>
+
+                                <!-- Pagination Buttons -->
+                                <nav aria-label="Page navigation">
+                                    <ul class="pagination">
+                                        <!-- First Page Button -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus(page=0, size=${pageSize})}"
+                                               aria-label="First">
+                                                <i class="fas fa-angle-double-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Previous Button -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus(page=${currentPage - 1}, size=${pageSize})}"
+                                               aria-label="Previous">
+                                                <i class="fas fa-chevron-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Page Numbers -->
+                                        <li class="page-item"
+                                            th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                                            th:if="${i >= (currentPage - 2 > 0 ? currentPage - 2 : 0) && i <= (currentPage + 2 < totalPages ? currentPage + 2 : totalPages - 1)}"
+                                            th:classappend="${i == currentPage} ? 'active'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus(page=${i}, size=${pageSize})}"
+                                               th:text="${i + 1}"></a>
+                                        </li>
+
+                                        <!-- Next Button -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus(page=${currentPage + 1}, size=${pageSize})}"
+                                               aria-label="Next">
+                                                <i class="fas fa-chevron-right"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Last Page Button -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/admin/menus(page=${totalPages - 1}, size=${pageSize})}"
+                                               aria-label="Last">
+                                                <i class="fas fa-angle-double-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        <!-- END Pagination -->
+
+                    </div>
+                    <!-- END panel-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BEGIN Menu Modal -->
+    <div th:if="${permissions.canCreate || permissions.canEdit}"
+         class="modal fade"
+         id="menuModal"
+         tabindex="-1"
+         aria-labelledby="menuModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form th:action="@{/admin/menus/save}" method="post" id="menuForm" novalidate>
+                    <input type="hidden" name="page" th:value="${currentPage}">
+                    <input type="hidden" name="size" th:value="${pageSize}">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="menuModalLabel">Add Menu</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="id" id="id"/>
+                        <input type="hidden" name="active" id="activeHidden" value="true">
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="name" class="form-label required-field">Name</label>
+                                <input type="text" class="form-control" id="name" name="name"
+                                       required minlength="2" maxlength="100" placeholder="Enter menu name">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="url" class="form-label required-field">URL</label>
+                                <input type="text" class="form-control" id="url" name="url" required maxlength="200"
+                                       placeholder="/admin/example">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="parentId" class="form-label">Parent Menu</label>
+                                <select class="form-select" id="parentId" name="parentId">
+                                    <option value="">-- No Parent (Top Level) --</option>
+                                    <option th:each="parent : ${parentMenus}"
+                                            th:value="${parent.id}"
+                                            th:text="${parent.name}"></option>
+                                </select>
+                                <small class="text-muted">Select a parent menu to create a submenu</small>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="displayOrder" class="form-label required-field">Display Order</label>
+                                <input type="number" class="form-control" id="displayOrder" name="displayOrder"
+                                       required value="0" min="0" max="9999">
+                                <small class="text-muted">Lower numbers appear first</small>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="icon" class="form-label">Icon Class</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="icon" name="icon" maxlength="50" pattern="^(fa[srb]?\s+fa-[a-z0-9-]+)?$"
+                                           placeholder="fas fa-home" oninput="previewIcon()">
+                                    <span class="input-group-text icon-preview" id="iconPreview">
+                                        <i class="fas fa-question"></i>
+                                    </span>
+                                </div>
+                                <small class="text-muted">
+                                    Font Awesome icon class. Examples:
+                                    <code>fas fa-home</code>,
+                                    <code>far fa-user</code>,
+                                    <code>fab fa-github</code>
+                                    <a href="https://fontawesome.com/icons" target="_blank" class="ms-2">
+                                        <i class="fas fa-external-link-alt"></i> Browse Icons
+                                    </a>
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label d-block">Status</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="activeCheckbox" checked
+                                           onchange="document.getElementById('activeHidden').value = this.checked ? 'true' : 'false'">
+                                    <label class="form-check-label" for="activeCheckbox">Active</label>
+                                </div>
+                                <small class="text-muted">Inactive menus will not be displayed in the navigation</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" maxlength="500"
+                                      placeholder="Optional description of the menu item"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- END Menu Modal -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var canCreate = /*[[${permissions.canCreate}]]*/ false;
+        var canEdit = /*[[${permissions.canEdit}]]*/ false;
+        var currentPage = /*[[${currentPage}]]*/ 0;
+        var pageSize = /*[[${pageSize}]]*/ 10;
+
+        // Form validation
+        (function() {
+            'use strict';
+            var forms = document.querySelectorAll('.needs-validation');
+            Array.prototype.slice.call(forms).forEach(function(form) {
+                form.addEventListener('submit', function(event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    form.classList.add('was-validated');
+                }, false);
+            });
+        })();
+
+        // Preview icon as user types
+        function previewIcon() {
+            var iconInput = document.getElementById('icon');
+            var iconPreview = document.getElementById('iconPreview');
+            var iconValue = iconInput.value.trim();
+
+            if (iconValue && /^fa[srb]?\s+fa-[a-z0-9-]+$/.test(iconValue)) {
+                iconPreview.innerHTML = '<i class="' + iconValue + '"></i>';
+            } else if (iconValue) {
+                iconPreview.innerHTML = '<i class="fas fa-times text-danger"></i>';
+            } else {
+                iconPreview.innerHTML = '<i class="fas fa-question"></i>';
+            }
+        }
+
+        // Character counter for description
+        document.addEventListener('DOMContentLoaded', function() {
+            var descriptionField = document.getElementById('description');
+            var descriptionCount = document.getElementById('descriptionCount');
+
+            if (descriptionField && descriptionCount) {
+                descriptionField.addEventListener('input', function() {
+                    descriptionCount.textContent = this.value.length;
+                });
+            }
+        });
+
+        function openCreateModal() {
+            if (!canCreate) {
+                alert('You do not have permission to create menus.');
+                return;
+            }
+
+            document.getElementById('menuModalLabel').textContent = 'Add Menu';
+            document.getElementById('menuForm').reset();
+            document.getElementById('menuForm').classList.remove('was-validated');
+            document.getElementById('id').value = '';
+            document.getElementById('activeCheckbox').checked = true;
+            document.getElementById('activeHidden').value = 'true';
+            document.getElementById('displayOrder').value = '0';
+            document.getElementById('descriptionCount').textContent = '0';
+            document.getElementById('iconPreview').innerHTML = '<i class="fas fa-question"></i>';
+
+            // Set current page and size in form
+            document.querySelector('input[name="page"]').value = currentPage;
+            document.querySelector('input[name="size"]').value = pageSize;
+        }
+
+        function openEditModal(button) {
+            if (!canEdit) {
+                alert('You do not have permission to edit menus.');
+                return;
+            }
+
+            var id = button.getAttribute('data-id');
+            var name = button.getAttribute('data-name');
+            var url = button.getAttribute('data-url');
+            var icon = button.getAttribute('data-icon');
+            var order = button.getAttribute('data-order');
+            var parentId = button.getAttribute('data-parent-id');
+            var description = button.getAttribute('data-description');
+            var active = button.getAttribute('data-active') === 'true';
+
+            document.getElementById('menuForm').classList.remove('was-validated');
+            document.getElementById('menuModalLabel').textContent = 'Edit Menu';
+            document.getElementById('id').value = id;
+            document.getElementById('name').value = name || '';
+            document.getElementById('url').value = url || '';
+            document.getElementById('icon').value = icon || '';
+            document.getElementById('displayOrder').value = order || '0';
+            document.getElementById('parentId').value = parentId || '';
+            document.getElementById('description').value = description || '';
+            document.getElementById('activeCheckbox').checked = active;
+            document.getElementById('activeHidden').value = active.toString();
+
+            // Update character count
+            document.getElementById('descriptionCount').textContent = (description || '').length;
+
+            // Update icon preview
+            previewIcon();
+
+            // Set current page and size in form
+            document.querySelector('input[name="page"]').value = currentPage;
+            document.querySelector('input[name="size"]').value = pageSize;
+        }
+
+        function changePageSize(newSize) {
+            window.location.href = '/admin/menus?page=0&size=' + newSize;
+        }
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

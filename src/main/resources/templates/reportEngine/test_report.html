@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">Test Report</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i>Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin}">Admin</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/admin/report-templates}">Report Templates</a></li>
+            <li class="breadcrumb-item active">Test Report</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header">
+            Test Report: <span th:text="${template.reportTitle}">Report Title</span>
+        </h1>
+
+        <div class="row">
+            <!-- LEFT COLUMN - Report Preview -->
+            <div class="col-md-8">
+                <div class="panel panel-inverse" data-sortable-id="test-report-1">
+                    <!-- BEGIN panel-heading -->
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title"><i class="fas fa-eye"></i> Report Preview</h4>
+                    </div>
+                    <!-- END panel-heading -->
+
+                    <!-- BEGIN panel-body -->
+                    <div class="panel-body">
+                        <div class="mb-3">
+                            <label for="reportTitle" class="form-label">Report Title</label>
+                            <input type="text" class="form-control" id="reportTitle"
+                                   th:value="${template.reportTitle}">
+                        </div>
+
+                        <!-- Dynamic Parameters -->
+                        <div th:if="${template.parameters != null and !template.parameters.isEmpty()}">
+                            <h6 class="border-bottom pb-2 mb-3"><i class="fas fa-sliders-h"></i> Parameters</h6>
+                            <div th:each="param : ${template.parameters}" class="mb-3">
+                                <label th:for="${'param_' + param.parameterName}"
+                                       class="form-label">
+                                    <span th:text="${param.parameterLabel}">Parameter Label</span>
+                                    <span th:if="${param.isRequired}" class="text-danger">*</span>
+                                </label>
+
+                                <!-- String Input -->
+                                <input th:if="${param.parameterType == 'String'}"
+                                       type="text"
+                                       class="form-control"
+                                       th:id="${'param_' + param.parameterName}"
+                                       th:required="${param.isRequired}"
+                                       th:value="${param.defaultValue}">
+
+                                <!-- Integer Input -->
+                                <input th:if="${param.parameterType == 'Integer'}"
+                                       type="number"
+                                       class="form-control"
+                                       th:id="${'param_' + param.parameterName}"
+                                       th:required="${param.isRequired}"
+                                       th:value="${param.defaultValue}">
+
+                                <!-- Date Input -->
+                                <input th:if="${param.parameterType == 'Date'}"
+                                       type="date"
+                                       class="form-control"
+                                       th:id="${'param_' + param.parameterName}"
+                                       th:required="${param.isRequired}"
+                                       th:value="${param.defaultValue}">
+
+                                <!-- Boolean Input -->
+                                <div th:if="${param.parameterType == 'Boolean'}"
+                                     class="form-check">
+                                    <input type="checkbox"
+                                           class="form-check-input"
+                                           th:id="${'param_' + param.parameterName}"
+                                           th:checked="${param.defaultValue == 'true'}">
+                                    <label class="form-check-label" th:for="${'param_' + param.parameterName}">
+                                        Enable
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <button type="button" class="btn btn-danger btn-lg w-100" onclick="viewPdf()">
+                                    <i class="fas fa-file-pdf"></i> View PDF
+                                </button>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <button type="button" class="btn btn-success btn-lg w-100" onclick="downloadExcel()">
+                                    <i class="fas fa-file-excel"></i> Download Excel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- END panel-body -->
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN - Template Info & SQL -->
+            <div class="col-md-4">
+                <!-- Template Info Panel -->
+                <div class="panel panel-inverse" data-sortable-id="test-report-2">
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title"><i class="fas fa-info-circle"></i> Template Info</h4>
+                    </div>
+                    <div class="panel-body">
+                        <div class="mb-3">
+                            <strong>Report Name:</strong><br>
+                            <code th:text="${template.reportName}">report_name</code>
+                        </div>
+
+                        <div class="mb-3">
+                            <strong>Orientation:</strong><br>
+                            <span th:text="${template.pageOrientation}">Portrait</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <strong>Fields:</strong><br>
+                            <span class="badge bg-info">
+                                <i class="fas fa-table"></i>
+                                <span th:text="${template.fields != null ? template.fields.size() : 0}">0</span> columns
+                            </span>
+                        </div>
+
+                        <div class="mb-3">
+                            <strong>Parameters:</strong><br>
+                            <span class="badge bg-warning text-dark">
+                                <i class="fas fa-sliders-h"></i>
+                                <span th:text="${template.parameters != null ? template.parameters.size() : 0}">0</span> parameters
+                            </span>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/admin/report-templates/edit/{id}(id=${template.id})}"
+                               class="btn btn-warning btn-sm">
+                                <i class="fas fa-edit"></i> Edit Template
+                            </a>
+                            <a th:href="@{/admin/report-templates}"
+                               class="btn btn-secondary btn-sm">
+                                <i class="fas fa-arrow-left"></i> Back to Templates
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SQL Preview Panel -->
+                <div class="panel panel-inverse" data-sortable-id="test-report-3">
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title"><i class="fas fa-database"></i> SQL Query</h4>
+                    </div>
+                    <div class="panel-body">
+                        <pre class="bg-light p-2 border rounded" style="font-size: 0.75rem; max-height: 300px; overflow-y: auto;"><code th:text="${template.sqlQuery}">SELECT * FROM table</code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const templateId = /*[[${template.id}]]*/ 0;
+        const reportName = /*[[${template.reportName}]]*/ '';
+        const parameters = /*[[${template.parameters}]]*/ [];
+
+        function getParameters() {
+            const title = encodeURIComponent(document.getElementById('reportTitle').value);
+            let params = 'title=' + title;
+
+            if (parameters && parameters.length > 0) {
+                parameters.forEach(param => {
+                    const element = document.getElementById('param_' + param.parameterName);
+                    if (element) {
+                        let value;
+                        if (param.parameterType === 'Boolean') {
+                            value = element.checked;
+                        } else {
+                            value = element.value;
+                        }
+                        if (value !== null && value !== '') {
+                            params += '&' + param.parameterName + '=' + encodeURIComponent(value);
+                        }
+                    }
+                });
+            }
+
+            return params;
+        }
+
+        function viewPdf() {
+            const params = getParameters();
+
+            // Validate required parameters
+            let missingParams = [];
+            if (parameters && parameters.length > 0) {
+                parameters.forEach(param => {
+                    if (param.isRequired) {
+                        const element = document.getElementById('param_' + param.parameterName);
+                        if (element) {
+                            const value = param.parameterType === 'Boolean' ? element.checked : element.value;
+                            if (value === null || value === '' || value === false) {
+                                missingParams.push(param.parameterLabel);
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (missingParams.length > 0) {
+                alert('Please fill in required parameters:\n- ' + missingParams.join('\n- '));
+                return;
+            }
+
+            const url = '/reports/' + reportName + '/pdf?' + params;
+            window.open(url, '_blank');
+        }
+
+        function downloadExcel() {
+            const params = getParameters();
+
+            // Validate required parameters
+            let missingParams = [];
+            if (parameters && parameters.length > 0) {
+                parameters.forEach(param => {
+                    if (param.isRequired) {
+                        const element = document.getElementById('param_' + param.parameterName);
+                        if (element) {
+                            const value = param.parameterType === 'Boolean' ? element.checked : element.value;
+                            if (value === null || value === '' || value === false) {
+                                missingParams.push(param.parameterLabel);
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (missingParams.length > 0) {
+                alert('Please fill in required parameters:\n- ' + missingParams.join('\n- '));
+                return;
+            }
+
+            const url = '/reports/' + reportName + '/excel?' + params;
+            window.location.href = url;
+        }
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

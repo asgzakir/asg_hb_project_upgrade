@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title th:text="${pageTitle}">Reports</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div id="content" class="app-content">
+        <div class="container mt-3">
+            <div class="row">
+                <div class="col-12">
+                    <h2 class="mb-4">
+                        <i class="fas fa-chart-bar"></i> Reports
+                    </h2>
+                </div>
+            </div>
+
+            <!-- Chart of Accounts Report Card -->
+            <div class="row">
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-sitemap"></i> Chart of Accounts Report
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">
+                                Generate a hierarchical chart of accounts report showing all active accounts with their
+                                codes, types, levels, and current balances.
+                            </p>
+
+                            <div class="mb-3">
+                                <label for="reportTitle" class="form-label">Report Title (Optional)</label>
+                                <input type="text" class="form-control" id="reportTitle"
+                                       placeholder="Chart of Accounts Report" value="Chart of Accounts Report">
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-danger" onclick="viewPdf()">
+                                    <i class="fas fa-file-pdf"></i> View PDF
+                                </button>
+                                <button type="button" class="btn btn-outline-danger" onclick="downloadPdf()">
+                                    <i class="fas fa-download"></i> Download PDF
+                                </button>
+                                <button type="button" class="btn btn-success" onclick="downloadExcel()">
+                                    <i class="fas fa-file-excel"></i> Download Excel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts INSIDE the content fragment -->
+    <script th:inline="javascript">
+        function getReportTitle() {
+            return encodeURIComponent(document.getElementById('reportTitle').value || 'Chart of Accounts Report');
+        }
+
+        function viewPdf() {
+            const title = getReportTitle();
+            window.open('/reports/chart_of_accounts/pdf?title=' + title, '_blank');
+        }
+
+        function downloadPdf() {
+            const title = getReportTitle();
+            window.location.href = '/reports/chart_of_accounts/pdf/download?title=' + title;
+        }
+
+        function downloadExcel() {
+            const title = getReportTitle();
+            window.location.href = '/reports/chart_of_accounts/excel?title=' + title;
+        }
+    </script>
+</div>
+</body>
+</html>

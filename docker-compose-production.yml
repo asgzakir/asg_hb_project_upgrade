@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  hb-app:
+    # Pull from Docker Hub instead of building locally
+    image: asgzakir/hb-app:latest
+    container_name: hb-application
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/hb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=123
+      - UPLOAD_PATH=/app/uploads
+      - FILE_UPLOAD_CUSTOMER_IMAGES_DIR=/app/uploads/customer-images
+    volumes:
+      - hb-uploads:/app/uploads
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  hb-uploads:
+    driver: local

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Account Tree Node Fragment</title>
+</head>
+<body>
+
+<!-- Recursive Tree Node Fragment -->
+<th:block th:fragment="accountNode(account, level)">
+    <div class="tree-node" th:classappend="'tree-level-' + ${level} +
+         (${account.isHeader == true} ? ' header-account' : '') +
+         (${account.isActive == false} ? ' inactive-account' : '')">
+
+        <!-- Expand/Collapse Icon -->
+        <span th:if="${account.hasChildren == true}"
+              th:id="'expand-' + ${account.accountCode}"
+              class="expand-icon collapsed"
+              th:data-account-code="${account.accountCode}"
+              onclick="toggleNodeByCode(this.getAttribute('data-account-code'))">
+        </span>
+        <span th:if="${account.hasChildren != true}" class="expand-icon no-children"></span>
+
+        <!-- Account Icon -->
+        <span class="account-icon">
+            <i th:if="${account.isHeader == true}" class="fas fa-folder"></i>
+            <i th:if="${account.isHeader != true}" class="fas fa-file-alt"></i>
+        </span>
+
+        <!-- Account Code and Name -->
+        <span class="account-code" th:text="${account.accountCode}">1000000000</span>
+        <span class="account-name" th:text="${account.accountName}">Account Name</span>
+
+        <!-- Balance Info (optional) -->
+        <span class="balance-info" th:if="${account.currentBalance != null and account.currentBalance != 0}">
+            (<span th:text="${#numbers.formatDecimal(account.currentBalance, 1, 2)}">0.00</span>)
+        </span>
+
+        <!-- Action Buttons -->
+        <span class="action-icons">
+            <!-- View Button -->
+            <button type="button" class="action-btn btn-view"
+                    th:data-account-id="${account.id}"
+                    onclick="viewAccount(this.getAttribute('data-account-id'))"
+                    title="View Details">
+                <i class="fas fa-eye"></i>
+            </button>
+
+            <!-- Add Child Button -->
+            <button type="button" class="action-btn btn-add-child"
+                    th:if="${permissions.canCreate and account.level < 5}"
+                    th:data-account-code="${account.accountCode}"
+                    th:data-account-name="${account.accountName}"
+                    onclick="openCreateChildModalFromData(this)"
+                    title="Add Child Account">
+                <i class="fas fa-plus-square"></i>
+            </button>
+
+            <!-- Toggle Status Button -->
+            <button th:if="${permissions.canEdit}"
+                    class="action-btn btn-toggle-status"
+                    title="Active/InActive"
+                    th:data-account-id="${account.id}"
+                    onclick="toggleStatusByData(this)">
+                <i class="fas fa-power-off"></i>
+            </button>
+
+            <!-- Edit Button -->
+            <button type="button" class="action-btn btn-edit"
+                    th:if="${permissions.canEdit}"
+                    th:data-account-id="${account.id}"
+                    onclick="editAccount(this.getAttribute('data-account-id'))"
+                    title="Edit">
+                <i class="fas fa-edit"></i>
+            </button>
+
+            <!-- Delete Button -->
+            <button type="button" class="action-btn btn-delete"
+                    th:if="${permissions.canDelete}"
+                    th:data-account-id="${account.id}"
+                    th:data-account-name="${account.accountName}"
+                    onclick="deleteAccountFromData(this)"
+                    title="Delete">
+                <i class="fas fa-trash-alt"></i>
+            </button>
+        </span>
+    </div>
+
+    <!-- Children Container (Recursive) -->
+    <div th:if="${account.hasChildren and account.children != null}"
+         th:id="'children-' + ${account.accountCode}"
+         class="tree-children">
+        <div th:each="child : ${account.children}">
+            <div th:replace="~{fragments/accountTreeNode :: accountNode(account=${child}, level=${level + 1})}"></div>
+        </div>
+    </div>
+</th:block>
+
+</body>
+</html>

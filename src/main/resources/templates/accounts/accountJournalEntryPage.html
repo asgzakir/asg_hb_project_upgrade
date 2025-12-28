@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">Journal Entries</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css">
+    <style>
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .pagination-info {
+            color: #666;
+            font-size: 14px;
+        }
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .page-size-selector select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .pagination {
+            margin: 0;
+        }
+        .pagination .page-link {
+            color: #348fe2;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            margin: 0 2px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .pagination .page-link:hover {
+            background-color: #348fe2;
+            color: white;
+            border-color: #348fe2;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #348fe2;
+            border-color: #348fe2;
+            color: white;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #ccc;
+            pointer-events: none;
+        }
+        .select2-container {
+            width: 100% !important;
+        }
+        .select2-container--default .select2-selection--single {
+            height: 31px;
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 29px;
+            padding-left: 8px;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 29px;
+        }
+        .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        .journal-lines-table {
+            font-size: 13px;
+        }
+        .journal-lines-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            padding: 8px 4px;
+            vertical-align: middle;
+        }
+        .journal-lines-table td {
+            padding: 4px;
+            vertical-align: middle;
+        }
+        .journal-lines-table input,
+        .journal-lines-table select,
+        .journal-lines-table textarea {
+            font-size: 12px;
+        }
+        .line-number-cell {
+            width: 40px;
+            text-align: center;
+            font-weight: 600;
+            background-color: #f8f9fa;
+        }
+        .action-cell {
+            width: 60px;
+            text-align: center;
+        }
+        .totals-row {
+            background-color: #e7f3ff;
+            font-weight: bold;
+        }
+        .search-panel {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .status-draft { color: #6c757d; }
+        .status-posted { color: #0d6efd; }
+        .status-approved { color: #198754; }
+        .status-rejected { color: #dc3545; }
+        .status-void { color: #6c757d; text-decoration: line-through; }
+        /* FIX: Normal select hidden by Select2 CSS */
+        .journal-lines-table select.form-select {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            height: 31px !important;
+            background-color: #fff !important;
+            color: #212529 !important;
+        }
+
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i> Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/accounts}">Accounts</a></li>
+            <li class="breadcrumb-item active">Journal Entries</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header">Journal Entries</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="panel panel-inverse">
+                    <!-- BEGIN panel-heading -->
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title">Journal Entries List</h4>
+                        <div class="panel-heading-btn">
+                            <!-- Only show Add button if user has CREATE permission -->
+                            <button th:if="${permissions.canCreate}"
+                                    class="btn btn-primary btn-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#journalEntryModal"
+                                    onclick="openCreateModal()">
+                                <i class="fas fa-plus"></i> Add New Journal Entry
+                            </button>
+                        </div>
+                    </div>
+                    <!-- END panel-heading -->
+
+                    <!-- BEGIN panel-body -->
+                    <div class="panel-body">
+                        <!-- Search Panel -->
+                        <div class="search-panel">
+                            <form th:action="@{/accounts/journal-entries}" method="get">
+                                <div class="row">
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-1">Entry Type</label>
+                                        <select class="form-select form-select-sm" name="entryType">
+                                            <option value="">All Types</option>
+                                            <option th:each="type : ${entryTypes}" th:value="${type.value}" th:text="${type.label}"
+                                                    th:selected="${type.value == searchEntryType}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-1">Status</label>
+                                        <select class="form-select form-select-sm" name="status">
+                                            <option value="">All Status</option>
+                                            <option th:each="stat : ${statusList}" th:value="${stat.value}" th:text="${stat.label}"
+                                                    th:selected="${stat.value == searchStatus}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-1">Start Date</label>
+                                        <input type="date" class="form-control form-control-sm" name="startDate"
+                                               th:value="${searchStartDate}">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-1">End Date</label>
+                                        <input type="date" class="form-control form-control-sm" name="endDate"
+                                               th:value="${searchEndDate}">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small mb-1">Stakeholder</label>
+                                        <select class="form-select form-select-sm" name="stakeholderId">
+                                            <option value="">All Stakeholders</option>
+                                            <option th:each="sh : ${stakeholders}" th:value="${sh.id}"
+                                                    th:text="${sh.code + ' - ' + sh.businessName}"
+                                                    th:selected="${sh.id == searchStakeholderId}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-1 d-flex align-items-end">
+                                        <button type="submit" class="btn btn-sm btn-primary w-100">
+                                            <i class="fas fa-search"></i> Search
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Alert Messages -->
+                        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show"
+                             role="alert">
+                            <span th:text="${successMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show"
+                             role="alert">
+                            <span th:text="${errorMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- BEGIN table-responsive -->
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover mb-0 align-middle">
+                                <thead>
+                                <tr>
+                                    <th width="8%">Code</th>
+                                    <th width="8%">Date</th>
+                                    <th width="10%">Type</th>
+                                    <th width="12%">Reference</th>
+                                    <th width="15%">Stakeholder</th>
+                                    <th width="10%" class="text-end">Total Debit</th>
+                                    <th width="10%" class="text-end">Total Credit</th>
+                                    <th width="8%">Status</th>
+                                    <th width="8%">Approver</th>
+                                    <th width="11%" class="text-end">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${journalEntryPage == null || journalEntryPage.content.isEmpty()}">
+                                    <td colspan="10" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                        No journal entries found.
+                                        <span th:if="${permissions.canCreate}">
+                                            Click "Add New Journal Entry" to create one.
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr th:each="entry : ${journalEntryPage.content}">
+                                    <td th:text="${entry.code}"></td>
+                                    <td th:text="${#temporals.format(entry.entryDate, 'dd-MMM-yyyy')}"></td>
+                                    <td>
+                                        <span class="badge bg-info" th:text="${entry.entryType}"></span>
+                                    </td>
+                                    <td th:text="${entry.referenceNumber ?: '-'}"></td>
+                                    <td th:text="${entry.stackHolderCode != null ? entry.stackHolderCode + ' - ' + entry.stackHolderName : '-'}"></td>
+                                    <td class="text-end"
+                                        th:text="${#numbers.formatDecimal(entry.totalDebit, 0, 2)}"></td>
+                                    <td class="text-end"
+                                        th:text="${#numbers.formatDecimal(entry.totalCredit, 0, 2)}"></td>
+                                    <td>
+                                        <span th:class="'badge ' +
+                                            ${entry.status == 'DRAFT' ? 'bg-secondary' :
+                                            (entry.status == 'POSTED' ? 'bg-primary' :
+                                            (entry.status == 'APPROVED' ? 'bg-success' :
+                                            (entry.status == 'REJECTED' ? 'bg-danger' : 'bg-dark')))}"
+                                              th:text="${entry.status}"></span>
+                                    </td>
+                                    <td th:text="${entry.approverName ?: '-'}"></td>
+                                    <td class="text-end" style="white-space: nowrap;">
+                                        <!-- Post button (DRAFT -> POSTED) -->
+                                        <button th:if="${permissions.canEdit && entry.status == 'DRAFT'}"
+                                                class="btn btn-sm btn-info me-1"
+                                                th:attr="data-id=${entry.id}"
+                                                onclick="postEntry(this)"
+                                                title="Post Entry">
+                                            <i class="fas fa-paper-plane"></i>
+                                        </button>
+
+                                        <!-- Approve button (POSTED -> APPROVED) -->
+                                        <button th:if="${canApprove && entry.status == 'POSTED'}"
+                                                class="btn btn-sm btn-success me-1"
+                                                th:attr="data-id=${entry.id}"
+                                                onclick="approveEntry(this)"
+                                                title="Approve Entry">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+
+                                        <!-- Reject button -->
+                                        <button th:if="${canReject && (entry.status == 'DRAFT' || entry.status == 'POSTED')}"
+                                                class="btn btn-sm btn-danger me-1"
+                                                th:attr="data-id=${entry.id}"
+                                                onclick="rejectEntry(this)"
+                                                title="Reject Entry">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+
+                                        <!-- Void button -->
+                                        <button th:if="${canApprove && entry.status == 'APPROVED'}"
+                                                class="btn btn-sm btn-dark me-1"
+                                                th:attr="data-id=${entry.id}"
+                                                onclick="voidEntry(this)"
+                                                title="Void Entry">
+                                            <i class="fas fa-ban"></i>
+                                        </button>
+
+                                        <!-- View button -->
+                                        <button class="btn btn-sm btn-secondary me-1"
+                                                th:attr="data-id=${entry.id}"
+                                                onclick="viewEntry(this)"
+                                                title="View Entry">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+
+                                        <!-- Edit button (only for DRAFT and REJECTED) -->
+                                        <button th:if="${permissions.canEdit && (entry.status == 'DRAFT' || entry.status == 'REJECTED')}"
+                                                class="btn btn-sm btn-warning me-1"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#journalEntryModal"
+                                                th:attr="data-id=${entry.id}"
+                                                onclick="openEditModal(this)"
+                                                title="Edit Entry">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+
+                                        <!-- Delete button (only for DRAFT and REJECTED) -->
+                                        <a th:if="${permissions.canDelete && (entry.status == 'DRAFT' || entry.status == 'REJECTED')}"
+                                           th:href="@{/accounts/journal-entries/delete/{id}(id=${entry.id}, page=${currentPage}, size=${pageSize})}"
+                                           class="btn btn-sm btn-danger"
+                                           onclick="return confirm('Are you sure you want to delete this journal entry?')"
+                                           title="Delete Entry">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- END table-responsive -->
+
+                        <!-- BEGIN pagination -->
+                        <div class="pagination-container"
+                             th:if="${journalEntryPage != null && !journalEntryPage.content.isEmpty()}">
+                            <div class="pagination-info">
+                                Showing <strong th:text="${journalEntryPage.numberOfElements}"></strong> of
+                                <strong th:text="${totalElements}"></strong> entries
+                            </div>
+
+                            <div class="pagination-controls">
+                                <!-- Page size selector -->
+                                <div class="page-size-selector">
+                                    <label for="pageSize">Show:</label>
+                                    <select id="pageSize" onchange="changePageSize(this.value)">
+                                        <option value="5" th:selected="${pageSize == 5}">5</option>
+                                        <option value="10" th:selected="${pageSize == 10}">10</option>
+                                        <option value="25" th:selected="${pageSize == 25}">25</option>
+                                        <option value="50" th:selected="${pageSize == 50}">50</option>
+                                        <option value="100" th:selected="${pageSize == 100}">100</option>
+                                    </select>
+                                </div>
+
+                                <!-- Pagination buttons -->
+                                <nav aria-label="Page navigation">
+                                    <ul class="pagination">
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/journal-entries(page=0, size=${pageSize})}"
+                                               aria-label="First">
+                                                <i class="fas fa-angle-double-left"></i>
+                                            </a>
+                                        </li>
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/journal-entries(page=${currentPage - 1}, size=${pageSize})}"
+                                               aria-label="Previous">
+                                                <i class="fas fa-angle-left"></i>
+                                            </a>
+                                        </li>
+                                        <li class="page-item"
+                                            th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}"
+                                            th:if="${pageNum >= (currentPage - 2) && pageNum <= (currentPage + 2)}"
+                                            th:classappend="${pageNum == currentPage} ? 'active'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/journal-entries(page=${pageNum}, size=${pageSize})}"
+                                               th:text="${pageNum + 1}"></a>
+                                        </li>
+                                        <li class="page-item"
+                                            th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/journal-entries(page=${currentPage + 1}, size=${pageSize})}"
+                                               aria-label="Next">
+                                                <i class="fas fa-angle-right"></i>
+                                            </a>
+                                        </li>
+                                        <li class="page-item"
+                                            th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link"
+                                               th:href="@{/accounts/journal-entries(page=${totalPages - 1}, size=${pageSize})}"
+                                               aria-label="Last">
+                                                <i class="fas fa-angle-double-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        <!-- END pagination -->
+                    </div>
+                    <!-- END panel-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Journal Entry Modal -->
+    <div th:if="${permissions.canCreate || permissions.canEdit}"
+         class="modal fade"
+         id="journalEntryModal"
+         tabindex="-1"
+         data-bs-backdrop="static">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <form th:action="@{/accounts/journal-entries/save}" method="post" id="journalEntryForm">
+                    <input type="hidden" name="page" th:value="${currentPage}">
+                    <input type="hidden" name="size" th:value="${pageSize}">
+                    <input type="hidden" name="id" id="entryId">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="journalEntryModalLabel">Add Journal Entry</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <!-- Header Information -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Header Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-2">
+                                        <label for="code" class="form-label small mb-1">Code</label>
+                                        <input type="text" class="form-control form-control-sm" id="code" name="code"
+                                               readonly style="background-color: #e9ecef;">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label for="entryDate" class="form-label small mb-1">Entry Date <span
+                                                class="text-danger">*</span></label>
+                                        <input type="date" class="form-control form-control-sm" id="entryDate"
+                                               name="entryDate" required>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label for="entryType" class="form-label small mb-1">Entry Type <span
+                                                class="text-danger">*</span></label>
+                                        <select class="form-select form-select-sm" id="entryType" name="entryType"
+                                                required onchange="handleEntryTypeChange()">
+                                            <option value="">Select Type</option>
+                                            <option th:each="type : ${entryTypes}"
+                                                    th:value="${type.value}"
+                                                    th:text="${type.label}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="stackHolderId" class="form-label small mb-1">Stakeholder</label>
+                                        <select class="form-select form-select-sm" id="stackHolderId"
+                                                name="stackHolderId">
+                                            <option value="">Select Stakeholder</option>
+                                            <option th:each="sh : ${stakeholders}"
+                                                    th:value="${sh.id}"
+                                                    th:text="${sh.code + ' - ' + sh.businessName}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="referenceNumber" class="form-label small mb-1">Reference
+                                            Number</label>
+                                        <input type="text" class="form-control form-control-sm" id="referenceNumber"
+                                               name="referenceNumber" maxlength="100">
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-12">
+                                        <label for="description" class="form-label small mb-1">Description</label>
+                                        <textarea class="form-control form-control-sm" id="description"
+                                                  name="description" rows="2" maxlength="5000"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Journal Entry Lines -->
+                        <div class="card">
+                            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0"><i class="fas fa-list"></i> Journal Entry Lines</h6>
+                                <button type="button" class="btn btn-sm btn-dark" onclick="addNewLine()">
+                                    <i class="fas fa-plus"></i> Add Line
+                                </button>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered journal-lines-table mb-0" id="linesTable">
+                                        <thead>
+                                        <tr>
+                                            <th class="line-number-cell">#</th>
+                                            <th width="25%">Account Ledger <span class="text-danger">*</span></th>
+                                            <th width="25%" class="level5-header">Account Subledger</th>
+                                            <th width="20%">Description</th>
+                                            <th width="12%">Debit <span class="text-danger">*</span></th>
+                                            <th width="12%">Credit <span class="text-danger">*</span></th>
+                                            <th class="action-cell">Action</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="linesTableBody">
+                                        <!-- Lines will be added dynamically -->
+                                        </tbody>
+                                        <tfoot>
+                                        <tr class="totals-row">
+                                            <td colspan="4" class="text-end">Total:</td>
+                                            <td class="text-end" id="totalDebit">0.00</td>
+                                            <td class="text-end" id="totalCredit">0.00</td>
+                                            <td></td>
+                                        </tr>
+                                        <tr id="balanceWarning" style="display: none;">
+                                            <td colspan="7" class="text-center text-danger">
+                                                <i class="fas fa-exclamation-triangle"></i>
+                                                <strong>Warning:</strong> Entry is not balanced! Debit and Credit must
+                                                be equal.
+                                            </td>
+                                        </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success btn-sm" id="saveButton">
+                            <i class="fas fa-save"></i> Save as Draft
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Entry Modal -->
+    <div class="modal fade" id="viewEntryModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">View Journal Entry</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="viewEntryContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden forms for actions -->
+    <form id="postForm" th:action="@{/accounts/journal-entries/post/}" method="post" style="display:none;">
+        <input type="hidden" name="page" id="postFormPage">
+        <input type="hidden" name="size" id="postFormSize">
+    </form>
+    <form id="approveForm" th:action="@{/accounts/journal-entries/approve/}" method="post" style="display:none;">
+        <input type="hidden" name="page" id="approveFormPage">
+        <input type="hidden" name="size" id="approveFormSize">
+    </form>
+    <form id="rejectForm" th:action="@{/accounts/journal-entries/reject/}" method="post" style="display:none;">
+        <input type="hidden" name="page" id="rejectFormPage">
+        <input type="hidden" name="size" id="rejectFormSize">
+    </form>
+    <form id="voidForm" th:action="@{/accounts/journal-entries/void/}" method="post" style="display:none;">
+        <input type="hidden" name="page" id="voidFormPage">
+        <input type="hidden" name="size" id="voidFormSize">
+    </form>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Select2 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+
+    <script th:inline="javascript">
+        var currentPage = 0;
+        var pageSize = 10;
+        var canApprove = false;
+        var canReject = false;
+        var lineCounter = 0;
+
+        $(document).ready(function() {
+            initializeSelect2();
+            setTodayDate();
+        });
+
+        function initializeSelect2() {
+            if ($('#stackHolderId').length) {
+                $('#stackHolderId').select2({
+                    placeholder: 'Select Stakeholder',
+                    allowClear: true,
+                    dropdownParent: $('#journalEntryModal')
+                });
+            }
+        }
+
+        function setTodayDate() {
+            const today = new Date().toISOString().split('T')[0];
+            $('#entryDate').val(today);
+        }
+
+        function handleEntryTypeChange() {
+            const entryType = $('#entryType').val();
+            if (entryType) {
+                $.get('/accounts/journal-entries/generate-code/' + entryType, function(code) {
+                    $('#code').val(code);
+                });
+            }
+        }
+
+        function openCreateModal() {
+            // Reset form
+            $('#journalEntryModalLabel').text('Add Journal Entry');
+            $('#journalEntryForm')[0].reset();
+            $('#entryId').val('');
+            $('#linesTableBody').empty();
+            lineCounter = 0;
+
+            // Reset Select2
+            if ($('#stackHolderId').data('select2')) {
+                $('#stackHolderId').val(null).trigger('change');
+            }
+
+            setTodayDate();
+            updateTotals();
+
+            // Add first line - wait a bit for modal to be fully rendered
+            setTimeout(function() {
+                addNewLine();
+            }, 100);
+        }
+
+        function openEditModal(button) {
+            const entryId = $(button).data('id');
+            $('#journalEntryModalLabel').text('Edit Journal Entry');
+
+            $.get('/accounts/journal-entries/view/' + entryId, function(data) {
+                populateFormWithData(data);
+            }).fail(function(xhr, status, error) {
+                console.error('Error loading journal entry:', error);
+                alert('Error loading journal entry data');
+            });
+        }
+
+        function populateFormWithData(data) {
+            $('#entryId').val(data.id);
+            $('#code').val(data.code);
+            $('#entryDate').val(data.entryDate);
+            $('#entryType').val(data.entryType);
+            $('#referenceNumber').val(data.referenceNumber);
+            $('#description').val(data.description);
+
+            if (data.stackHolderId) {
+                $('#stackHolderId').val(data.stackHolderId).trigger('change');
+            }
+
+            $('#linesTableBody').empty();
+            lineCounter = 0;
+
+            if (data.lines && data.lines.length > 0) {
+                data.lines.forEach(function(line) {
+                    addLineWithData(line);
+                });
+            } else {
+                addNewLine();
+            }
+
+            updateTotals();
+        }
+
+        function addNewLine() {
+            lineCounter++;
+            const lineNumber = lineCounter;
+
+            const rowHtml = `
+                <tr id="line_${lineNumber}" data-line-number="${lineNumber}">
+                    <td class="line-number-cell">${lineNumber}</td>
+                    <td>
+                        <select class="form-select form-select-sm level4-dropdown"
+                                id="level4_${lineNumber}"
+                                name="lines[${lineNumber - 1}].accountLedgerId"
+                                data-line="${lineNumber}"
+                                required>
+                            <option value="">Loading...</option>
+                        </select>
+                        <!-- REMOVED: Hidden inputs for level1, level2, level3 -->
+                        <input type="hidden" name="lines[${lineNumber - 1}].lineNumber" value="${lineNumber}">
+                        <input type="hidden" name="lines[${lineNumber - 1}].entryDate" id="lineEntryDate_${lineNumber}">
+                    </td>
+                    <td class="level5-cell">
+                        <select class="form-select form-select-sm level5-dropdown"
+                                id="level5_${lineNumber}"
+                                name="lines[${lineNumber - 1}].accountSubledgerId"
+                                style="display: none;">
+                            <option value="">Select Account Subledger</option>
+                        </select>
+                    </td>
+                    <td>
+                        <textarea class="form-control form-control-sm"
+                                  name="lines[${lineNumber - 1}].description"
+                                  rows="1"></textarea>
+                    </td>
+                    <td>
+                        <input type="number"
+                               class="form-control form-control-sm text-end debit-amount"
+                               name="lines[${lineNumber - 1}].debitAmount"
+                               step="0.01"
+                               min="0"
+                               value="0.00"
+                               data-line="${lineNumber}"
+                               required>
+                    </td>
+                    <td>
+                        <input type="number"
+                               class="form-control form-control-sm text-end credit-amount"
+                               name="lines[${lineNumber - 1}].creditAmount"
+                               step="0.01"
+                               min="0"
+                               value="0.00"
+                               data-line="${lineNumber}"
+                               required>
+                    </td>
+                    <td class="action-cell">
+                        <button type="button"
+                                class="btn btn-sm btn-danger btn-remove-line"
+                                data-line="${lineNumber}"
+                                title="Remove Line">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+            $('#linesTableBody').append(rowHtml);
+
+            attachLineEventHandlers(lineNumber);
+
+            // Set entry date
+            const entryDate = $('#entryDate').val();
+            $(`#lineEntryDate_${lineNumber}`).val(entryDate);
+
+            // Load accounts
+            loadLevel4AccountsImproved(lineNumber);
+        }
+
+        function addLineWithData(lineData) {
+            lineCounter++;
+            const lineNumber = lineCounter;
+
+            const rowHtml = `
+                <tr id="line_${lineNumber}" data-line-number="${lineNumber}">
+                    <td class="line-number-cell">${lineNumber}</td>
+                    <td>
+                        <select class="form-select form-select-sm level4-dropdown"
+                                id="level4_${lineNumber}"
+                                name="lines[${lineNumber - 1}].accountLedgerId"
+                                data-line="${lineNumber}"
+                                required>
+                            <option value="">Loading...</option>
+                        </select>
+                        <input type="hidden" name="lines[${lineNumber - 1}].lineNumber" value="${lineNumber}">
+                        <input type="hidden" name="lines[${lineNumber - 1}].entryDate" value="${lineData.entryDate}">
+                    </td>
+                    <td class="level5-cell">
+                        <select class="form-select form-select-sm level5-dropdown"
+                                id="level5_${lineNumber}"
+                                name="lines[${lineNumber - 1}].accountSubledgerId"
+                                style="display: none;">
+                            <option value="">Select Account Subledger</option>
+                        </select>
+                    </td>
+                    <td>
+                        <textarea class="form-control form-control-sm"
+                                  name="lines[${lineNumber - 1}].description"
+                                  rows="1">${lineData.description || ''}</textarea>
+                    </td>
+                    <td>
+                        <input type="number"
+                               class="form-control form-control-sm text-end debit-amount"
+                               name="lines[${lineNumber - 1}].debitAmount"
+                               step="0.01"
+                               min="0"
+                               value="${lineData.debitAmount || 0.00}"
+                               data-line="${lineNumber}"
+                               required>
+                    </td>
+                    <td>
+                        <input type="number"
+                               class="form-control form-control-sm text-end credit-amount"
+                               name="lines[${lineNumber - 1}].creditAmount"
+                               step="0.01"
+                               min="0"
+                               value="${lineData.creditAmount || 0.00}"
+                               data-line="${lineNumber}"
+                               required>
+                    </td>
+                    <td class="action-cell">
+                        <button type="button"
+                                class="btn btn-sm btn-danger btn-remove-line"
+                                data-line="${lineNumber}"
+                                title="Remove Line">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+            $('#linesTableBody').append(rowHtml);
+            attachLineEventHandlers(lineNumber);
+
+            loadLevel4AccountsImproved(lineNumber, lineData.accountLedgerId, function() {
+                if (lineData.accountSubledgerId) {
+                    loadLevel5AccountsImproved(lineNumber, lineData.accountLedgerId, lineData.accountSubledgerId);
+                }
+            });
+        }
+
+        function attachLineEventHandlers(lineNumber) {
+            // Level 4 change handler
+            $(`#level4_${lineNumber}`).off('change').on('change', function() {
+                handleLevel4ChangeImproved(lineNumber);
+            });
+
+            // Amount change handlers
+            $(`#line_${lineNumber} .debit-amount`).off('change').on('change', function() {
+                handleAmountChange(lineNumber, 'debit');
+            });
+
+            $(`#line_${lineNumber} .credit-amount`).off('change').on('change', function() {
+                handleAmountChange(lineNumber, 'credit');
+            });
+
+            // Remove button handler
+            $(`#line_${lineNumber} .btn-remove-line`).off('click').on('click', function() {
+                removeLine(lineNumber);
+            });
+        }
+
+        function loadLevel4AccountsImproved(lineNumber, selectedId, callback) {
+            const dropdown = $(`#level4_${lineNumber}`);
+
+            if (dropdown.length === 0) {
+                console.error('ERROR: Dropdown not found in DOM!');
+                return;
+            }
+
+            $.ajax({
+                url: '/accounts/journal-entries/chart-of-accounts/level/4/parent/0',
+                method: 'GET',
+                dataType: 'json',
+                cache: false,
+                success: function(response) {
+                    dropdown.empty();
+
+                    const defaultOption = document.createElement('option');
+                    defaultOption.value = '';
+                    defaultOption.textContent = 'Select Account Ledger';
+                    defaultOption.selected = true;
+                    dropdown[0].appendChild(defaultOption);
+
+                    if (response && Array.isArray(response) && response.length > 0) {
+                        response.forEach(function(account) {
+                            const option = document.createElement('option');
+                            option.value = account.id;
+                            option.textContent = account.accountCode + ' - ' + account.accountName;
+
+                            // Only need hasChildren for Level 5 logic
+                            option.setAttribute('data-has-children', account.hasChildren || false);
+
+                            dropdown[0].appendChild(option);
+                        });
+
+                        if (selectedId) {
+                            dropdown.val(selectedId);
+                            setTimeout(function() {
+                                handleLevel4ChangeImproved(lineNumber);
+                            }, 50);
+                        }
+                    }
+
+                    if (callback) {
+                        callback();
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error:', error);
+                    dropdown.empty();
+                    const errorOption = document.createElement('option');
+                    errorOption.value = '';
+                    errorOption.textContent = 'Error loading accounts';
+                    dropdown[0].appendChild(errorOption);
+                }
+            });
+        }
+
+        function handleLevel4ChangeImproved(lineNumber) {
+            const dropdown = $(`#level4_${lineNumber}`);
+            const selectedValue = dropdown.val();
+
+            if (!selectedValue) {
+                hideLevel5(lineNumber);
+                return;
+            }
+
+            const selectedOption = dropdown.find('option:selected')[0];
+            const hasChildren = selectedOption.getAttribute('data-has-children') || $(selectedOption).data('hasChildren');
+
+            if (hasChildren === 'true' || hasChildren === true) {
+                loadLevel5AccountsImproved(lineNumber, selectedValue);
+            } else {
+                hideLevel5(lineNumber);
+                const level5Dropdown = $(`#level5_${lineNumber}`);
+                level5Dropdown.empty();
+                const option = document.createElement('option');
+                option.value = selectedValue;
+                option.textContent = 'Same as Ledger';
+                option.selected = true;
+                level5Dropdown[0].appendChild(option);
+            }
+        }
+
+        function loadLevel5AccountsImproved(lineNumber, parentId, selectedId) {
+            const dropdown = $(`#level5_${lineNumber}`);
+
+            $.ajax({
+                url: `/accounts/journal-entries/chart-of-accounts/level/5/parent/${parentId}`,
+                method: 'GET',
+                dataType: 'json',
+                success: function(response) {
+                    dropdown.empty();
+
+                    const defaultOption = document.createElement('option');
+                    defaultOption.value = '';
+                    defaultOption.textContent = 'Select Account Subledger';
+                    defaultOption.selected = true;
+                    dropdown[0].appendChild(defaultOption);
+
+                    if (response && Array.isArray(response) && response.length > 0) {
+                        response.forEach(function(account) {
+                            const option = document.createElement('option');
+                            option.value = account.id;
+                            option.textContent = account.accountCode + ' - ' + account.accountName;
+                            dropdown[0].appendChild(option);
+                        });
+
+                        showLevel5(lineNumber);
+
+                        if (selectedId) {
+                            dropdown.val(selectedId);
+                        }
+                    } else {
+                        hideLevel5(lineNumber);
+                        const option = document.createElement('option');
+                        option.value = parentId;
+                        option.textContent = 'Same as Ledger';
+                        option.selected = true;
+                        dropdown[0].appendChild(option);
+                    }
+                },
+                error: function() {
+                    hideLevel5(lineNumber);
+                    dropdown.empty();
+                    const option = document.createElement('option');
+                    option.value = parentId;
+                    option.textContent = 'Same as Ledger';
+                    option.selected = true;
+                    dropdown[0].appendChild(option);
+                }
+            });
+        }
+
+        function showLevel5(lineNumber) {
+            $(`#level5_${lineNumber}`).show().prop('required', true);
+            $(`#level5_na_${lineNumber}`).hide();
+        }
+
+        function hideLevel5(lineNumber) {
+            $(`#level5_${lineNumber}`).hide().prop('required', false);
+            $(`#level5_na_${lineNumber}`).show();
+        }
+
+        function handleAmountChange(lineNumber, type) {
+            const debitInput = $(`#line_${lineNumber} .debit-amount`);
+            const creditInput = $(`#line_${lineNumber} .credit-amount`);
+
+            if (type === 'debit') {
+                const debitValue = parseFloat(debitInput.val()) || 0;
+                if (debitValue > 0) {
+                    creditInput.val('0.00');
+                }
+            } else if (type === 'credit') {
+                const creditValue = parseFloat(creditInput.val()) || 0;
+                if (creditValue > 0) {
+                    debitInput.val('0.00');
+                }
+            }
+
+            updateTotals();
+        }
+
+        function removeLine(lineNumber) {
+            if ($('#linesTableBody tr').length <= 1) {
+                alert('At least one line is required');
+                return;
+            }
+
+            $(`#line_${lineNumber}`).remove();
+            updateTotals();
+            renumberLines();
+        }
+
+        function renumberLines() {
+            $('#linesTableBody tr').each(function(index) {
+                $(this).find('.line-number-cell').text(index + 1);
+
+                const newIndex = index;
+                $(this).find('select, input, textarea').each(function() {
+                    const name = $(this).attr('name');
+                    if (name && name.startsWith('lines[')) {
+                        const newName = name.replace(/lines\[\d+\]/, `lines[${newIndex}]`);
+                        $(this).attr('name', newName);
+                    }
+                });
+
+                $(this).find('input[name$=".lineNumber"]').val(index + 1);
+            });
+        }
+
+        function updateTotals() {
+            let totalDebit = 0;
+            let totalCredit = 0;
+
+            $('.debit-amount').each(function() {
+                totalDebit += parseFloat($(this).val()) || 0;
+            });
+
+            $('.credit-amount').each(function() {
+                totalCredit += parseFloat($(this).val()) || 0;
+            });
+
+            $('#totalDebit').text(totalDebit.toFixed(2));
+            $('#totalCredit').text(totalCredit.toFixed(2));
+
+            if (Math.abs(totalDebit - totalCredit) > 0.01) {
+                $('#balanceWarning').show();
+            } else {
+                $('#balanceWarning').hide();
+            }
+        }
+
+        // Form submission
+        $(document).on('submit', '#journalEntryForm', function(e) {
+            const totalDebit = parseFloat($('#totalDebit').text());
+            const totalCredit = parseFloat($('#totalCredit').text());
+
+            if (Math.abs(totalDebit - totalCredit) > 0.01) {
+                e.preventDefault();
+                alert('Journal entry is not balanced! Debit and Credit totals must be equal.');
+                return false;
+            }
+
+            let valid = true;
+            $('#linesTableBody tr').each(function() {
+                const level5Dropdown = $(this).find('.level5-dropdown');
+                if (level5Dropdown.is(':visible') && level5Dropdown.prop('required')) {
+                    if (!level5Dropdown.val()) {
+                        valid = false;
+                        alert('Please select Account Subledger for all lines');
+                        return false;
+                    }
+                }
+            });
+
+            if (!valid) {
+                e.preventDefault();
+                return false;
+            }
+
+            const entryDate = $('#entryDate').val();
+            $('input[name$=".entryDate"]').val(entryDate);
+
+            return true;
+        });
+
+        function viewEntry(button) {
+            const entryId = $(button).data('id');
+            $.get('/accounts/journal-entries/view/' + entryId, function(data) {
+                displayViewEntry(data);
+                $('#viewEntryModal').modal('show');
+            }).fail(function() {
+                alert('Error loading journal entry data');
+            });
+        }
+
+        function displayViewEntry(data) {
+            let html = `<div class="card mb-3"><div class="card-header bg-primary text-white"><h6 class="mb-0">Header Information</h6></div><div class="card-body">
+                <div class="row"><div class="col-md-3"><strong>Code:</strong> ${data.code}</div>
+                <div class="col-md-3"><strong>Entry Date:</strong> ${formatDate(data.entryDate)}</div>
+                <div class="col-md-3"><strong>Entry Type:</strong> <span class="badge bg-info">${data.entryType}</span></div>
+                <div class="col-md-3"><strong>Status:</strong> <span class="badge ${getStatusBadgeClass(data.status)}">${data.status}</span></div></div>
+                <div class="row mt-2"><div class="col-md-6"><strong>Stakeholder:</strong> ${data.stackHolderCode ? data.stackHolderCode + ' - ' + data.stackHolderName : 'N/A'}</div>
+                <div class="col-md-6"><strong>Reference:</strong> ${data.referenceNumber || 'N/A'}</div></div>
+                <div class="row mt-2"><div class="col-md-12"><strong>Description:</strong> ${data.description || 'N/A'}</div></div></div></div>
+                <div class="card"><div class="card-header bg-success text-white"><h6 class="mb-0">Journal Entry Lines</h6></div><div class="card-body p-0">
+                <div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr>
+                <th width="5%">#</th><th width="25%">Account Ledger</th><th width="25%">Account Subledger</th>
+                <th width="25%">Description</th><th width="10%" class="text-end">Debit</th><th width="10%" class="text-end">Credit</th></tr></thead><tbody>`;
+
+            data.lines.forEach(function(line, index) {
+                html += `<tr><td class="text-center">${index + 1}</td>
+                    <td>${line.accountLedgerCode} - ${line.accountLedgerName}</td>
+                    <td>${line.accountSubledgerCode ? line.accountSubledgerCode + ' - ' + line.accountSubledgerName : 'N/A'}</td>
+                    <td>${line.description || ''}</td><td class="text-end">${formatNumber(line.debitAmount)}</td>
+                    <td class="text-end">${formatNumber(line.creditAmount)}</td></tr>`;
+            });
+
+            html += `</tbody><tfoot class="totals-row"><tr><td colspan="4" class="text-end"><strong>Total:</strong></td>
+                <td class="text-end"><strong>${formatNumber(data.totalDebit)}</strong></td>
+                <td class="text-end"><strong>${formatNumber(data.totalCredit)}</strong></td></tr></tfoot></table></div></div></div>`;
+
+            $('#viewEntryContent').html(html);
+        }
+
+        function postEntry(button) {
+            if (confirm('Are you sure you want to post this journal entry?')) {
+                submitAction('postForm', $(button).data('id'));
+            }
+        }
+
+        function approveEntry(button) {
+            if (confirm('Are you sure you want to approve this journal entry?')) {
+                submitAction('approveForm', $(button).data('id'));
+            }
+        }
+
+        function rejectEntry(button) {
+            if (confirm('Are you sure you want to reject this journal entry?')) {
+                submitAction('rejectForm', $(button).data('id'));
+            }
+        }
+
+        function voidEntry(button) {
+            if (confirm('Are you sure you want to void this journal entry?')) {
+                submitAction('voidForm', $(button).data('id'));
+            }
+        }
+
+        function submitAction(formId, entryId) {
+            const form = $('#' + formId);
+            form.attr('action', form.attr('action') + entryId);
+            $(`#${formId}Page`).val(currentPage);
+            $(`#${formId}Size`).val(pageSize);
+            form.submit();
+        }
+
+        function changePageSize(size) {
+            window.location.href = '/accounts/journal-entries?page=0&size=' + size;
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            return `${date.getDate()}-${months[date.getMonth()]}-${date.getFullYear()}`;
+        }
+
+        function formatNumber(number) {
+            return number != null ? parseFloat(number).toFixed(2) : '0.00';
+        }
+
+        function getStatusBadgeClass(status) {
+            const classes = {'DRAFT':'bg-secondary','POSTED':'bg-primary','APPROVED':'bg-success','REJECTED':'bg-danger','VOID':'bg-dark'};
+            return classes[status] || 'bg-secondary';
+        }
+    </script>
+</div>
+</body>
+</html>

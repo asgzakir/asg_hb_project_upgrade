@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title>Assign Menus to Role</title>
+    <style>
+        /* --- General Page Simplification --- */
+        .action-bar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-bottom: 1px solid #dee2e6;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            margin-bottom: 5px;
+            border-radius: 8px; /* Slightly smaller radius */
+        }
+        .role-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px; /* Reduced padding */
+            border-radius: 8px; /* Slightly smaller radius */
+            margin-bottom: 5px;
+        }
+
+        /* --- Menu Hierarchy Simplification --- */
+        .menu-tree {
+            list-style: none;
+            padding-left: 0;
+        }
+        .menu-item-p {
+            /* Removed border, radius, background, shadow */
+            padding: 6px 8px; /* Significantly reduced padding */
+            margin-bottom: 2px; /* Tighter spacing */
+        }
+        .menu-item-p:hover {
+             background: #f8f9fa; /* Simple hover state */
+        }
+        .menu-item-p.level-0 {
+            /* Removed gradient */
+            border-left: 3px solid #007bff; /* Simple border for top level */
+            font-weight: bold;
+            background: #f5f7fa; /* Simple background */
+        }
+        .menu-item-p.level-1 {
+            margin-left: 20px; /* Reduced indent */
+            /* Removed border, background */
+        }
+        .menu-item-p.level-2 {
+            margin-left: 40px; /* Reduced indent */
+            /* Removed border, background */
+        }
+        .menu-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px; /* Reduced margin */
+        }
+        .menu-checkbox {
+            margin-right: 8px; /* Reduced margin */
+            /* Removed transform: scale(1.3) */
+            cursor: pointer;
+        }
+        /* menu-icon class removed */
+        .menu-name {
+            font-size: 15px; /* Slightly smaller */
+            flex-grow: 1;
+        }
+        .menu-url {
+            font-size: 11px; /* Slightly smaller */
+            color: #777;
+            font-style: italic;
+            margin-left: 5px; /* Added spacing */
+        }
+        .permission-group {
+            display: flex;
+            gap: 15px; /* Reduced gap */
+            margin-top: 5px; /* Reduced margin */
+            padding-left: 30px; /* Reduced padding */
+        }
+        .permission-item {
+            display: flex;
+            align-items: center;
+            gap: 5px; /* Reduced gap */
+        }
+        .permission-item input[type="checkbox"] {
+            /* Removed transform: scale(1.2) */
+        }
+        .permission-item label {
+            margin: 0;
+            font-size: 13px; /* Slightly smaller */
+            cursor: pointer;
+        }
+
+        /* --- Other styles (Kept for functionality) --- */
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .expand-collapse {
+            margin-left: auto;
+            cursor: pointer;
+            color: #007bff;
+            font-size: 14px;
+        }
+        .expand-collapse:hover {
+            text-decoration: underline;
+        }
+        .children-container {
+            margin-top: 5px; /* Reduced margin */
+        }
+        .toggle-icon {
+            cursor: pointer;
+            margin-left: 10px;
+            color: #007bff;
+            transition: transform 0.3s;
+        }
+        .toggle-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        .loading-overlay.show {
+            display: flex;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 8px;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    <div id="content" class="app-content">
+        <div class="container-fluid mt-3">
+
+            <div id="loadingOverlay" class="loading-overlay">
+                <div class="spinner"></div>
+            </div>
+
+            <div class="role-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="mb-2">
+                            <i class="fas fa-user-shield"></i>
+                            Assign Menus to Role: <span th:text="${role.name}">ADMIN</span>
+                        </h2>
+                        <p class="mb-0" th:text="${role.description}">Role Description</p>
+                    </div>
+                    <a th:href="@{/admin/roles/menu-assignment}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                </div>
+            </div>
+
+            <div id="alertContainer"></div>
+            <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+                <i class="fas fa-check-circle"></i> <span th:text="${successMessage}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+                <i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="action-bar">
+                <div class="row align-items-center">
+                    <div class="col-md-12">
+                        <label class="fw-bold mb-2">Quick Actions:</label>
+                        <div class="preset-buttons d-flex flex-nowrap overflow-auto">
+                            <button type="button" class="btn btn-sm btn-primary flex-shrink-0 me-2"
+                                    onclick="selectAll()">
+                                <i class="fas fa-check-double"></i> Select All
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary flex-shrink-0 me-2"
+                                    onclick="deselectAll()">
+                                <i class="fas fa-times"></i> Deselect All
+                            </button>
+                            <button type="button" class="btn btn-sm btn-success flex-shrink-0 me-2"
+                                    onclick="expandAll()">
+                                <i class="fas fa-expand-alt"></i> Expand All
+                            </button>
+                            <button type="button" class="btn btn-sm btn-warning flex-shrink-0 me-2"
+                                    onclick="collapseAll()">
+                                <i class="fas fa-compress-alt"></i> Collapse All
+                            </button>
+                            <button type="button" class="btn btn-sm btn-info flex-shrink-0 me-2"
+                                    onclick="applyPreset('view_only')">
+                                <i class="fas fa-eye"></i> View Only (All)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-info flex-shrink-0 me-2"
+                                    onclick="applyPreset('full_access')">
+                                <i class="fas fa-unlock"></i> Full Access (All)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-danger flex-shrink-0" onclick="clearAll()">
+                                <i class="fas fa-trash"></i> Clear All
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <form id="menuAssignmentForm" th:action="@{/admin/roles/menu-assignment/assign/{roleId}(roleId=${role.id})}"
+                  method="post">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="mb-0">
+                                <i class="fas fa-sitemap"></i> Menu Hierarchy
+                                <span class="badge bg-primary ms-2" id="selectedCount">0 selected</span>
+                            </h5>
+                            <div>
+                                <button type="button" class="btn btn-success btn-lg" onclick="saveAssignments()">
+                                    <i class="fas fa-save"></i> Save Assignments
+                                </button>
+                            </div>
+                        </div>
+
+                        <ul class="menu-tree" id="menuTree">
+                            <li th:each="menu : ${menuHierarchy}">
+                                <div th:class="'menu-item-p level-' + ${menu.level}"
+                                     th:attr="data-menu-id=${menu.menuId}">
+                                    <div class="menu-header">
+                                        <input type="checkbox"
+                                               class="menu-checkbox parent-checkbox"
+                                               th:id="'menu_' + ${menu.menuId}"
+                                               name="menuIds"
+                                               th:value="${menu.menuId}"
+                                               th:checked="${menu.assigned}"
+                                               onchange="togglePermissions(this); updateChildCheckboxes(this); updateCount()">
+
+                                        <div class="menu-name">
+                                            <label th:for="'menu_' + ${menu.menuId}"
+                                                   style="cursor: pointer; margin: 0;">
+                                                <strong th:text="${menu.menuName}">Dashboard</strong>
+                                                <span class="menu-url" th:if="${menu.menuUrl}"
+                                                      th:text="'[' + ${menu.menuUrl} + ']'"></span>
+                                            </label>
+                                        </div>
+
+                                        <span th:if="${menu.hasChildren}" class="toggle-icon"
+                                              th:onclick="'toggleChildren(' + ${menu.menuId} + ', this)'">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </span>
+                                    </div>
+
+                                    <div class="permission-group" th:id="'permissions_' + ${menu.menuId}"
+                                         th:style="${menu.assigned} ? 'display: flex;' : 'display: none;'">
+                                        <div class="permission-item">
+                                            <input type="checkbox"
+                                                   th:id="'view_' + ${menu.menuId}"
+                                                   th:name="'viewPermissions[' + ${menu.menuId} + ']'"
+                                                   th:checked="${menu.canView}"
+                                                   value="on">
+                                            <label th:for="'view_' + ${menu.menuId}">
+                                                <i class="fas fa-eye text-primary"></i> View
+                                            </label>
+                                        </div>
+                                        <div class="permission-item">
+                                            <input type="checkbox"
+                                                   th:id="'create_' + ${menu.menuId}"
+                                                   th:name="'createPermissions[' + ${menu.menuId} + ']'"
+                                                   th:checked="${menu.canCreate}"
+                                                   value="on">
+                                            <label th:for="'create_' + ${menu.menuId}">
+                                                <i class="fas fa-plus text-success"></i> Create
+                                            </label>
+                                        </div>
+                                        <div class="permission-item">
+                                            <input type="checkbox"
+                                                   th:id="'edit_' + ${menu.menuId}"
+                                                   th:name="'editPermissions[' + ${menu.menuId} + ']'"
+                                                   th:checked="${menu.canEdit}"
+                                                   value="on">
+                                            <label th:for="'edit_' + ${menu.menuId}">
+                                                <i class="fas fa-edit text-warning"></i> Edit
+                                            </label>
+                                        </div>
+<!--                                        <div class="permission-item">-->
+<!--                                            <input type="checkbox"-->
+<!--                                                   th:id="'delete_' + ${menu.menuId}"-->
+<!--                                                   th:name="'deletePermissions[' + ${menu.menuId} + ']'"-->
+<!--                                                   th:checked="${menu.canDelete}"-->
+<!--                                                   value="on">-->
+<!--                                            <label th:for="'delete_' + ${menu.menuId}">-->
+<!--                                                <i class="fas fa-trash text-danger"></i> Delete-->
+<!--                                            </label>-->
+<!--                                        </div>-->
+                                    </div>
+
+                                    <div th:if="${menu.hasChildren}" class="children-container"
+                                         th:id="'children_' + ${menu.menuId}">
+                                        <div th:each="child : ${menu.children}">
+                                            <div th:class="'menu-item-p level-' + ${child.level}"
+                                                 th:attr="data-menu-id=${child.menuId}">
+                                                <div class="menu-header">
+                                                    <input type="checkbox"
+                                                           class="menu-checkbox child-checkbox"
+                                                           th:id="'menu_' + ${child.menuId}"
+                                                           name="menuIds"
+                                                           th:value="${child.menuId}"
+                                                           th:checked="${child.assigned}"
+                                                           th:attr="data-parent=${menu.menuId}"
+                                                           onchange="togglePermissions(this); updateParentCheckbox(this); updateCount()">
+
+                                                    <div class="menu-name">
+                                                        <label th:for="'menu_' + ${child.menuId}"
+                                                               style="cursor: pointer; margin: 0;">
+                                                            <span th:text="${child.menuName}">Sub Menu</span>
+                                                            <span class="menu-url" th:if="${child.menuUrl}"
+                                                                  th:text="'[' + ${child.menuUrl} + ']'"></span>
+                                                        </label>
+                                                    </div>
+
+                                                    <span th:if="${child.hasChildren}" class="toggle-icon"
+                                                          th:onclick="'toggleChildren(' + ${child.menuId} + ', this)'">
+                                                        <i class="fas fa-chevron-down"></i>
+                                                    </span>
+                                                </div>
+
+                                                <div class="permission-group" th:id="'permissions_' + ${child.menuId}"
+                                                     th:style="${child.assigned} ? 'display: flex;' : 'display: none;'">
+                                                    <div class="permission-item">
+                                                        <input type="checkbox"
+                                                               th:id="'view_' + ${child.menuId}"
+                                                               th:name="'viewPermissions[' + ${child.menuId} + ']'"
+                                                               th:checked="${child.canView}"
+                                                               value="on">
+                                                        <label th:for="'view_' + ${child.menuId}">
+                                                            <i class="fas fa-eye text-primary"></i> View
+                                                        </label>
+                                                    </div>
+                                                    <div class="permission-item">
+                                                        <input type="checkbox"
+                                                               th:id="'create_' + ${child.menuId}"
+                                                               th:name="'createPermissions[' + ${child.menuId} + ']'"
+                                                               th:checked="${child.canCreate}"
+                                                               value="on">
+                                                        <label th:for="'create_' + ${child.menuId}">
+                                                            <i class="fas fa-plus text-success"></i> Create
+                                                        </label>
+                                                    </div>
+                                                    <div class="permission-item">
+                                                        <input type="checkbox"
+                                                               th:id="'edit_' + ${child.menuId}"
+                                                               th:name="'editPermissions[' + ${child.menuId} + ']'"
+                                                               th:checked="${child.canEdit}"
+                                                               value="on">
+                                                        <label th:for="'edit_' + ${child.menuId}">
+                                                            <i class="fas fa-edit text-warning"></i> Edit
+                                                        </label>
+                                                    </div>
+<!--                                                    <div class="permission-item">-->
+<!--                                                        <input type="checkbox"-->
+<!--                                                               th:id="'delete_' + ${child.menuId}"-->
+<!--                                                               th:name="'deletePermissions[' + ${child.menuId} + ']'"-->
+<!--                                                               th:checked="${child.canDelete}"-->
+<!--                                                               value="on">-->
+<!--                                                        <label th:for="'delete_' + ${child.menuId}">-->
+<!--                                                            <i class="fas fa-trash text-danger"></i> Delete-->
+<!--                                                        </label>-->
+<!--                                                    </div>-->
+                                                </div>
+
+                                                <div th:if="${child.hasChildren}" class="children-container"
+                                                     th:id="'children_' + ${child.menuId}">
+                                                    <div th:each="grandchild : ${child.children}">
+                                                        <div th:class="'menu-item-p level-' + ${grandchild.level}"
+                                                             th:attr="data-menu-id=${grandchild.menuId}">
+                                                            <div class="menu-header">
+                                                                <input type="checkbox"
+                                                                       class="menu-checkbox grandchild-checkbox"
+                                                                       th:id="'menu_' + ${grandchild.menuId}"
+                                                                       name="menuIds"
+                                                                       th:value="${grandchild.menuId}"
+                                                                       th:checked="${grandchild.assigned}"
+                                                                       th:attr="data-parent=${child.menuId}"
+                                                                       onchange="togglePermissions(this); updateParentCheckbox(this); updateCount()">
+
+                                                                <div class="menu-name">
+                                                                    <label th:for="'menu_' + ${grandchild.menuId}"
+                                                                           style="cursor: pointer; margin: 0;">
+                                                                        <span th:text="${grandchild.menuName}">Grand Child</span>
+                                                                        <span class="menu-url"
+                                                                              th:if="${grandchild.menuUrl}"
+                                                                              th:text="'[' + ${grandchild.menuUrl} + ']'"></span>
+                                                                    </label>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="permission-group"
+                                                                 th:id="'permissions_' + ${grandchild.menuId}"
+                                                                 th:style="${grandchild.assigned} ? 'display: flex;' : 'display: none;'">
+                                                                <div class="permission-item">
+                                                                    <input type="checkbox"
+                                                                           th:id="'view_' + ${grandchild.menuId}"
+                                                                           th:name="'viewPermissions[' + ${grandchild.menuId} + ']'"
+                                                                           th:checked="${grandchild.canView}"
+                                                                           value="on">
+                                                                    <label th:for="'view_' + ${grandchild.menuId}">
+                                                                        <i class="fas fa-eye text-primary"></i> View
+                                                                    </label>
+                                                                </div>
+                                                                <div class="permission-item">
+                                                                    <input type="checkbox"
+                                                                           th:id="'create_' + ${grandchild.menuId}"
+                                                                           th:name="'createPermissions[' + ${grandchild.menuId} + ']'"
+                                                                           th:checked="${grandchild.canCreate}"
+                                                                           value="on">
+                                                                    <label th:for="'create_' + ${grandchild.menuId}">
+                                                                        <i class="fas fa-plus text-success"></i> Create
+                                                                    </label>
+                                                                </div>
+                                                                <div class="permission-item">
+                                                                    <input type="checkbox"
+                                                                           th:id="'edit_' + ${grandchild.menuId}"
+                                                                           th:name="'editPermissions[' + ${grandchild.menuId} + ']'"
+                                                                           th:checked="${grandchild.canEdit}"
+                                                                           value="on">
+                                                                    <label th:for="'edit_' + ${grandchild.menuId}">
+                                                                        <i class="fas fa-edit text-warning"></i> Edit
+                                                                    </LAbel>
+                                                                </div>
+<!--                                                                <div class="permission-item">-->
+<!--                                                                    <input type="checkbox"-->
+<!--                                                                           th:id="'delete_' + ${grandchild.menuId}"-->
+<!--                                                                           th:name="'deletePermissions[' + ${grandchild.menuId} + ']'"-->
+<!--                                                                           th:checked="${grandchild.canDelete}"-->
+<!--                                                                           value="on">-->
+<!--                                                                    <label th:for="'delete_' + ${grandchild.menuId}">-->
+<!--                                                                        <i class="fas fa-trash text-danger"></i> Delete-->
+<!--                                                                    </label>-->
+<!--                                                                </div>-->
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+
+                        <div th:if="${#lists.isEmpty(menuHierarchy)}" class="text-center py-5">
+                            <i class="fas fa-sitemap fa-5x text-muted mb-3"></i>
+                            <h4 class="text-muted">No menus available</h4>
+                            <p class="text-muted">Create menus first to assign them to roles</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center my-4">
+                    <button type="button" onclick="saveAssignments()" class="btn btn-success btn-lg px-5">
+                        <i class="fas fa-save"></i> Save Assignments
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+
+        // Get roleId from Thymeleaf
+        const roleId = /*[[${role.id}]]*/ null;
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCount();
+
+            // Intercept form submission
+            const form = document.getElementById('menuAssignmentForm');
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveAssignments();
+            });
+        });
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.add('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('show');
+        }
+
+        function showAlert(message, type = 'success') {
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            document.getElementById('alertContainer').innerHTML = alertHtml;
+
+            // Auto dismiss after 5 seconds
+            setTimeout(() => {
+                const alertElement = document.getElementById('alertContainer').querySelector('.alert');
+                if (alertElement) {
+                    alertElement.classList.remove('show');
+                    setTimeout(() => {
+                        document.getElementById('alertContainer').innerHTML = '';
+                    }, 150);
+                }
+            }, 5000);
+        }
+
+        function togglePermissions(checkbox) {
+            const menuId = checkbox.value;
+            const permissionsDiv = document.getElementById('permissions_' + menuId);
+            if (checkbox.checked) {
+                permissionsDiv.style.display = 'flex';
+                // Auto-check View permission
+                const viewCheckbox = document.getElementById('view_' + menuId);
+                if (viewCheckbox) viewCheckbox.checked = true;
+            } else {
+                permissionsDiv.style.display = 'none';
+                // Uncheck all permissions
+                ['view', 'create', 'edit', 'delete'].forEach(perm => {
+                    const permCheckbox = document.getElementById(perm + '_' + menuId);
+                    if (permCheckbox) permCheckbox.checked = false;
+                });
+            }
+        }
+
+        function updateChildCheckboxes(parentCheckbox) {
+            const menuId = parentCheckbox.value;
+            const childrenContainer = document.getElementById('children_' + menuId);
+
+            if (childrenContainer) {
+                const childCheckboxes = childrenContainer.querySelectorAll('.menu-checkbox');
+                childCheckboxes.forEach(childCheckbox => {
+                    childCheckbox.checked = parentCheckbox.checked;
+                    togglePermissions(childCheckbox);
+                    updateChildCheckboxes(childCheckbox);
+                });
+            }
+        }
+
+        function updateParentCheckbox(childCheckbox) {
+            const parentId = childCheckbox.getAttribute('data-parent');
+            if (parentId) {
+                const parentCheckbox = document.getElementById('menu_' + parentId);
+                if (parentCheckbox) {
+                    const childrenContainer = document.getElementById('children_' + parentId);
+                    const siblingCheckboxes = childrenContainer.querySelectorAll('.menu-checkbox');
+                    const anyChecked = Array.from(siblingCheckboxes).some(cb => cb.checked);
+
+                    if (anyChecked && !parentCheckbox.checked) {
+                        parentCheckbox.checked = true;
+                        togglePermissions(parentCheckbox);
+                    }
+                }
+            }
+        }
+
+        function updateCount() {
+            const checkedBoxes = document.querySelectorAll('.menu-checkbox:checked');
+            document.getElementById('selectedCount').textContent = checkedBoxes.length + ' selected';
+        }
+
+        function selectAll() {
+            document.querySelectorAll('.menu-checkbox').forEach(cb => {
+                cb.checked = true;
+                togglePermissions(cb);
+            });
+            updateCount();
+        }
+
+        function deselectAll() {
+            document.querySelectorAll('.menu-checkbox').forEach(cb => {
+                cb.checked = false;
+                togglePermissions(cb);
+            });
+            updateCount();
+        }
+
+        function toggleChildren(menuId, iconElement) {
+            const childrenContainer = document.getElementById('children_' + menuId);
+            const icon = iconElement.querySelector('i');
+
+            if (childrenContainer.style.display === 'none') {
+                childrenContainer.style.display = 'block';
+                icon.classList.remove('fa-chevron-right');
+                icon.classList.add('fa-chevron-down');
+                iconElement.classList.remove('collapsed');
+            } else {
+                childrenContainer.style.display = 'none';
+                icon.classList.remove('fa-chevron-down');
+                icon.classList.add('fa-chevron-right');
+                iconElement.classList.add('collapsed');
+            }
+        }
+
+        function expandAll() {
+            document.querySelectorAll('.children-container').forEach(container => {
+                container.style.display = 'block';
+            });
+            document.querySelectorAll('.toggle-icon').forEach(icon => {
+                icon.classList.remove('collapsed');
+                const i = icon.querySelector('i');
+                i.classList.remove('fa-chevron-right');
+                i.classList.add('fa-chevron-down');
+            });
+        }
+
+        function collapseAll() {
+            document.querySelectorAll('.children-container').forEach(container => {
+                container.style.display = 'none';
+            });
+            document.querySelectorAll('.toggle-icon').forEach(icon => {
+                icon.classList.add('collapsed');
+                const i = icon.querySelector('i');
+                i.classList.remove('fa-chevron-down');
+                i.classList.add('fa-chevron-right');
+            });
+        }
+
+        function applyPreset(preset) {
+            if (!confirm(`Apply "${preset.replace('_', ' ').toUpperCase()}" preset to all menus?`)) {
+                return;
+            }
+
+            showLoading();
+
+            fetch(`/admin/roles/menu-assignment/api/apply-preset/${roleId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ preset: preset })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showAlert(data.message);
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    showAlert(data.message, 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showAlert('Error applying preset: ' + error.message, 'danger');
+            });
+        }
+
+        function clearAll() {
+            if (!confirm('Clear all menu assignments for this role? This action cannot be undone.')) {
+                return;
+            }
+
+            showLoading();
+
+            fetch(`/admin/roles/menu-assignment/api/clear/${roleId}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showAlert(data.message);
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    showAlert(data.message, 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showAlert('Error clearing assignments: ' + error.message, 'danger');
+            });
+        }
+
+        function saveAssignments() {
+            const checkedMenus = document.querySelectorAll('.menu-checkbox:checked');
+
+            if (checkedMenus.length === 0) {
+                if (!confirm('No menus selected. This will clear all menu assignments for this role. Continue?')) {
+                    return;
+                }
+            }
+
+            showLoading();
+
+            // Collect all assignments with permissions
+            const assignments = [];
+            checkedMenus.forEach(checkbox => {
+                const menuId = checkbox.value;
+                const viewCheckbox = document.getElementById('view_' + menuId);
+                const createCheckbox = document.getElementById('create_' + menuId);
+                const editCheckbox = document.getElementById('edit_' + menuId);
+                const deleteCheckbox = document.getElementById('delete_' + menuId);
+
+                assignments.push({
+                    menuId: parseInt(menuId),
+                    canView: viewCheckbox ? viewCheckbox.checked : false,
+                    canCreate: createCheckbox ? createCheckbox.checked : false,
+                    canEdit: editCheckbox ? editCheckbox.checked : false,
+                    canDelete: deleteCheckbox ? deleteCheckbox.checked : false
+                });
+            });
+
+            console.log('Saving assignments:', assignments);
+
+            // Use API endpoint for saving
+            fetch(`/admin/roles/menu-assignment/api/assign/${roleId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ assignments: assignments })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    showAlert(data.message || 'Error saving assignments', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showAlert('Error saving assignments: ' + error.message, 'danger');
+            });
+        }
+
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

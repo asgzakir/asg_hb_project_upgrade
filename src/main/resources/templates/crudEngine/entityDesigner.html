@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">CRUD Generator - Entity Designer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .field-row, .relationship-row {
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+        }
+        .step-section {
+            margin-bottom: 30px;
+        }
+        .step-header-title {
+            color: #348fe2;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        .preview-section {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .result-message {
+            margin-top: 20px;
+        }
+        .form-check-label {
+            margin-bottom: 0;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .dropdown-values-field {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i> Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/generator}">Generator</a></li>
+            <li class="breadcrumb-item active">Entity Designer</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header">CRUD Generator - Entity Designer</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="panel panel-inverse" data-sortable-id="entity-designer">
+                    <!-- BEGIN panel-heading -->
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title">
+                            <i class="fas fa-magic"></i> Design Your Entity
+                        </h4>
+                        <div class="panel-heading-btn">
+                            <span class="badge bg-primary">Complete CRUD in Seconds</span>
+                        </div>
+                    </div>
+                    <!-- END panel-heading -->
+
+                    <!-- BEGIN panel-body -->
+                    <div class="panel-body">
+
+                        <!-- Alert Messages -->
+                        <div id="resultSection" class="result-message">
+                            <!-- Results will be displayed here -->
+                        </div>
+
+                        <!-- Step 1: Basic Information -->
+                        <div class="step-section">
+                            <h4 class="step-header-title"><i class="fas fa-info-circle"></i> Step 1: Basic Information</h4>
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label class="form-label">Entity Name <span class="text-danger">*</span></label>
+                                        <input type="text" id="entityName" class="form-control" placeholder="e.g., Product" required>
+                                        <small class="form-text text-muted">PascalCase, singular</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label class="form-label">Module Name <span class="text-danger">*</span></label>
+                                        <input type="text" id="moduleName" class="form-control"
+                                               placeholder="e.g., inventory" required>
+                                        <small class="form-text text-muted">lowercase</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label class="form-label">Table Name</label>
+                                        <input type="text" id="tableName" class="form-control" placeholder="e.g., products">
+                                        <small class="form-text text-muted">Auto-generated if empty</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Package Name</label>
+                                        <input type="text" id="packageName" class="form-control"
+                                               placeholder="e.g., com.asg.hb.inventory">
+                                        <small class="form-text text-muted">Auto-generated if empty</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Menu URL</label>
+                                        <input type="text" id="menuUrl" class="form-control"
+                                               placeholder="e.g., /inventory/products">
+                                        <small class="form-text text-muted">Auto-generated if empty</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="mb-3">
+                                        <label class="form-label">Menu Display Name<span class="text-danger">*</span></label>
+                                        <input type="text" id="menuDisplayName" class="form-control"
+                                               placeholder="e.g., Product Management" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="hasNameBangla" checked>
+                                        <label class="form-check-label" for="hasNameBangla">
+                                            Include Name (Bangla) field
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="hasCode" checked>
+                                        <label class="form-check-label" for="hasCode">
+                                            Include Code field (Auto-generated)
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="hasStatus" checked>
+                                        <label class="form-check-label" for="hasStatus">
+                                            Include Status field
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="hasPagination" checked>
+                                        <label class="form-check-label" for="hasPagination">
+                                            Enable Pagination
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Fields -->
+                        <div class="step-section">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="step-header-title mb-0"><i class="fas fa-list"></i> Step 2: Define Fields</h4>
+                                <button type="button" class="btn btn-success btn-sm" onclick="addField()">
+                                    <i class="fas fa-plus"></i> Add Field
+                                </button>
+                            </div>
+                            <hr>
+                            <div id="fieldsContainer">
+                                <!-- Fields will be added here dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Relationships -->
+                        <div class="step-section">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="step-header-title mb-0"><i class="fas fa-link"></i> Step 3: Define Relationships (Optional)</h4>
+                                <button type="button" class="btn btn-success btn-sm" onclick="addRelationship()">
+                                    <i class="fas fa-plus"></i> Add Relationship
+                                </button>
+                            </div>
+                            <hr>
+                            <div id="relationshipsContainer">
+                                <!-- Relationships will be added here dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Preview & Generate -->
+                        <div class="step-section">
+                            <h4 class="step-header-title"><i class="fas fa-eye"></i> Step 4: Preview & Generate</h4>
+                            <hr>
+                            <div class="action-buttons">
+                                <button type="button" class="btn btn-info" onclick="showPreview()">
+                                    <i class="fas fa-eye"></i> Preview JSON
+                                </button>
+                                <button type="button" class="btn btn-primary" onclick="generateCrud()">
+                                    <i class="fas fa-magic"></i> Generate CRUD
+                                </button>
+                            </div>
+                            <div id="previewSection" class="preview-section mt-3" style="display: none;">
+                                <h5>Preview:</h5>
+                                <pre id="previewContent"></pre>
+                            </div>
+                        </div>
+
+                    </div>
+                    <!-- END panel-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var fieldCounter = 0;
+        var relationshipCounter = 0;
+
+        // Add Field
+        function addField() {
+            fieldCounter++;
+            var fieldHtml = '<div class="field-row" id="field-' + fieldCounter + '">' +
+                '<div class="d-flex justify-content-between align-items-center mb-3">' +
+                    '<h6><i class="fas fa-grip-vertical"></i> Field #' + fieldCounter + '</h6>' +
+                    '<button type="button" class="btn btn-danger btn-sm" onclick="removeField(' + fieldCounter + ')">' +
+                        '<i class="fas fa-trash"></i> Remove' +
+                    '</button>' +
+                '</div>' +
+                '<div class="row">' +
+                    '<div class="col-md-3">' +
+                        '<label class="form-label">Field Name <span class="text-danger">*</span></label>' +
+                        '<input type="text" class="form-control field-name" placeholder="e.g., price">' +
+                    '</div>' +
+                    '<div class="col-md-2">' +
+                        '<label class="form-label">Type</label>' +
+                        '<select class="form-select field-type">' +
+                            '<option value="String">String</option>' +
+                            '<option value="Integer">Integer</option>' +
+                            '<option value="Long">Long</option>' +
+                            '<option value="Double">Double</option>' +
+                            '<option value="BigDecimal">BigDecimal</option>' +
+                            '<option value="Boolean">Boolean</option>' +
+                            '<option value="LocalDate">LocalDate</option>' +
+                            '<option value="LocalDateTime">LocalDateTime</option>' +
+                            '<option value="Text">Text (Long)</option>' +
+                        '</select>' +
+                    '</div>' +
+                    '<div class="col-md-2">' +
+                        '<label class="form-label">Length</label>' +
+                        '<input type="number" class="form-control field-length" value="255">' +
+                    '</div>' +
+                    '<div class="col-md-2">' +
+                        '<label class="form-label">Input Type</label>' +
+                        '<select class="form-select field-input-type" onchange="toggleDropdownValues(this, ' + fieldCounter + ')">' +
+                            '<option value="text">Text</option>' +
+                            '<option value="number">Number</option>' +
+                            '<option value="email">Email</option>' +
+                            '<option value="date">Date</option>' +
+                            '<option value="datetime-local">DateTime</option>' +
+                            '<option value="textarea">Textarea</option>' +
+                            '<option value="checkbox">Checkbox</option>' +
+                            '<option value="dropdown">Dropdown</option>' +
+                        '</select>' +
+                    '</div>' +
+                    '<div class="col-md-3">' +
+                        '<label class="form-label">Label</label>' +
+                        '<input type="text" class="form-control field-label" placeholder="Auto-generated">' +
+                    '</div>' +
+                '</div>' +
+                '<div class="row mt-2">' +
+                    '<div class="col-md-12 dropdown-values-field" id="dropdown-values-' + fieldCounter + '">' +
+                        '<label class="form-label">Dropdown Values <span class="text-danger">*</span></label>' +
+                        '<input type="text" class="form-control field-dropdown-values" placeholder="e.g., Male,Female,Other">' +
+                        '<small class="form-text text-muted">Comma-separated values (e.g., Male,Female,Other)</small>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="row mt-2">' +
+                    '<div class="col-md-3">' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input field-nullable" type="checkbox" checked>' +
+                            '<label class="form-check-label">Nullable</label>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="col-md-3">' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input field-unique" type="checkbox">' +
+                            '<label class="form-check-label">Unique</label>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="col-md-3">' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input field-show-list" type="checkbox" checked>' +
+                            '<label class="form-check-label">Show in List</label>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="col-md-3">' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input field-show-form" type="checkbox" checked>' +
+                            '<label class="form-check-label">Show in Form</label>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+            document.getElementById('fieldsContainer').insertAdjacentHTML('beforeend', fieldHtml);
+        }
+
+        // Toggle dropdown values field visibility
+        function toggleDropdownValues(selectElement, fieldId) {
+            var dropdownValuesDiv = document.getElementById('dropdown-values-' + fieldId);
+            if (selectElement.value === 'dropdown') {
+                dropdownValuesDiv.style.display = 'block';
+            } else {
+                dropdownValuesDiv.style.display = 'none';
+            }
+        }
+
+        // Remove Field
+        function removeField(id) {
+            document.getElementById('field-' + id).remove();
+        }
+
+        // Add Relationship
+        function addRelationship() {
+            relationshipCounter++;
+            var relationshipHtml = '<div class="relationship-row" id="relationship-' + relationshipCounter + '">' +
+                '<div class="d-flex justify-content-between align-items-center mb-3">' +
+                    '<h6><i class="fas fa-link"></i> Relationship #' + relationshipCounter + '</h6>' +
+                    '<button type="button" class="btn btn-danger btn-sm" onclick="removeRelationship(' + relationshipCounter + ')">' +
+                        '<i class="fas fa-trash"></i> Remove' +
+                    '</button>' +
+                '</div>' +
+                '<div class="row">' +
+                    '<div class="col-md-3">' +
+                        '<label class="form-label">Field Name <span class="text-danger">*</span></label>' +
+                        '<input type="text" class="form-control rel-field-name" placeholder="e.g., category">' +
+                    '</div>' +
+                    '<div class="col-md-3">' +
+                        '<label class="form-label">Target Entity</label>' +
+                        '<input type="text" class="form-control rel-target-entity" placeholder="e.g., Category">' +
+                    '</div>' +
+                    '<div class="col-md-3">' +
+                        '<label class="form-label">Target Package</label>' +
+                        '<input type="text" class="form-control rel-target-package" placeholder="e.g., com.asg.hb.inventory">' +
+                    '</div>' +
+                    '<div class="col-md-3">' +
+                        '<label class="form-label">Relationship Type</label>' +
+                        '<select class="form-select rel-type">' +
+                            '<option value="ManyToOne">ManyToOne</option>' +
+                            '<option value="OneToMany">OneToMany</option>' +
+                            '<option value="OneToOne">OneToOne</option>' +
+                            '<option value="ManyToMany">ManyToMany</option>' +
+                        '</select>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="row mt-2">' +
+                    '<div class="col-md-3">' +
+                        '<label class="form-label">Join Column</label>' +
+                        '<input type="text" class="form-control rel-join-column" placeholder="e.g., category_id">' +
+                    '</div>' +
+                    '<div class="col-md-3">' +
+                        '<label class="form-label">Display Field</label>' +
+                        '<input type="text" class="form-control rel-display-field" value="name">' +
+                    '</div>' +
+                    '<div class="col-md-2">' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input rel-nullable" type="checkbox" checked>' +
+                            '<label class="form-check-label">Nullable</label>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="col-md-2">' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input rel-show-list" type="checkbox" checked>' +
+                            '<label class="form-check-label">Show in List</label>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="col-md-2">' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input rel-show-form" type="checkbox" checked>' +
+                            '<label class="form-check-label">Show in Form</label>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+            document.getElementById('relationshipsContainer').insertAdjacentHTML('beforeend', relationshipHtml);
+        }
+
+        // Remove Relationship
+        function removeRelationship(id) {
+            document.getElementById('relationship-' + id).remove();
+        }
+
+        // Collect metadata from form
+        function collectMetadata() {
+            const metadata = {
+                entityName: document.getElementById('entityName').value,
+                moduleName: document.getElementById('moduleName').value,
+                tableName: document.getElementById('tableName').value,
+                packageName: document.getElementById('packageName').value,
+                menuUrl: document.getElementById('menuUrl').value,
+                menuDisplayName: document.getElementById('menuDisplayName').value,
+                hasNameBangla: document.getElementById('hasNameBangla').checked,
+                hasCode: document.getElementById('hasCode').checked,
+                hasStatus: document.getElementById('hasStatus').checked,
+                hasPagination: document.getElementById('hasPagination').checked,
+                fields: [],
+                relationships: []
+            };
+
+            // Collect fields
+            document.querySelectorAll('.field-row').forEach(row => {
+                const inputType = row.querySelector('.field-input-type').value;
+                const field = {
+                    fieldName: row.querySelector('.field-name').value,
+                    fieldType: row.querySelector('.field-type').value,
+                    length: parseInt(row.querySelector('.field-length').value) || null,
+                    inputType: inputType,
+                    label: row.querySelector('.field-label').value || row.querySelector('.field-name').value,
+                    nullable: row.querySelector('.field-nullable').checked,
+                    unique: row.querySelector('.field-unique').checked,
+                    showInList: row.querySelector('.field-show-list').checked,
+                    showInForm: row.querySelector('.field-show-form').checked
+                };
+
+                // Add dropdown values if input type is dropdown
+                if (inputType === 'dropdown') {
+                    field.dropdownValues = row.querySelector('.field-dropdown-values').value;
+                }
+
+                if (field.fieldName) {
+                    metadata.fields.push(field);
+                }
+            });
+
+            // Collect relationships
+            document.querySelectorAll('.relationship-row').forEach(row => {
+                const relationship = {
+                    fieldName: row.querySelector('.rel-field-name').value,
+                    targetEntity: row.querySelector('.rel-target-entity').value,
+                    targetPackage: row.querySelector('.rel-target-package').value,
+                    relationshipType: row.querySelector('.rel-type').value,
+                    joinColumn: row.querySelector('.rel-join-column').value,
+                    displayField: row.querySelector('.rel-display-field').value,
+                    nullable: row.querySelector('.rel-nullable').checked,
+                    showInList: row.querySelector('.rel-show-list').checked,
+                    showInForm: row.querySelector('.rel-show-form').checked
+                };
+                if (relationship.fieldName && relationship.targetEntity) {
+                    metadata.relationships.push(relationship);
+                }
+            });
+
+            return metadata;
+        }
+
+        // Show Preview
+        function showPreview() {
+            const metadata = collectMetadata();
+            document.getElementById('previewContent').textContent = JSON.stringify(metadata, null, 2);
+            document.getElementById('previewSection').style.display = 'block';
+        }
+
+        // Generate CRUD
+        function generateCrud() {
+            const metadata = collectMetadata();
+
+            // Validate
+            if (!metadata.entityName || !metadata.moduleName || !metadata.menuDisplayName) {
+                showResult(false, 'Please provide Entity Name, Module Name and Menu Display Name');
+                return;
+            }
+
+            // Validate dropdown fields
+            for (let field of metadata.fields) {
+                if (field.inputType === 'dropdown' && (!field.dropdownValues || field.dropdownValues.trim() === '')) {
+                    showResult(false, 'Please provide dropdown values for field: ' + field.fieldName);
+                    return;
+                }
+            }
+
+            // Show loading
+            showResult(null, 'Generating CRUD... Please wait...');
+
+            // Send request
+            fetch('/generator/generate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(metadata)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    showResult(true, result.message + '<br><strong>Generated Files:</strong><ul>' +
+                        '<li>Entity: ' + result.entityPath + '</li>' +
+                        '<li>DTO: ' + result.dtoPath + '</li>' +
+                        '<li>Repository: ' + result.repositoryPath + '</li>' +
+                        '<li>Service: ' + result.servicePath + '</li>' +
+                        '<li>Service Impl: ' + result.serviceImplPath + '</li>' +
+                        '<li>Controller: ' + result.controllerPath + '</li>' +
+                        '<li>View: ' + result.viewPath + '</li>' +
+                        '</ul>');
+                } else {
+                    showResult(false, 'Error: ' + result.message);
+                }
+            })
+            .catch(error => {
+                showResult(false, 'Error: ' + error.message);
+            });
+        }
+
+        // Show Result
+        function showResult(success, message) {
+            const resultSection = document.getElementById('resultSection');
+            if (success === null) {
+                resultSection.innerHTML = '<div class="alert alert-info alert-dismissible fade show" role="alert">' +
+                    message +
+                    '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
+                    '</div>';
+            } else if (success) {
+                resultSection.innerHTML = '<div class="alert alert-success alert-dismissible fade show" role="alert">' +
+                    message +
+                    '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
+                    '</div>';
+            } else {
+                resultSection.innerHTML = '<div class="alert alert-danger alert-dismissible fade show" role="alert">' +
+                    message +
+                    '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
+                    '</div>';
+            }
+            resultSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Add one default field on page load
+        window.onload = function() {
+            addField();
+        };
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

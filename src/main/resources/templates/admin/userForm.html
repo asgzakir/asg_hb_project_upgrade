@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head></head>
+<body>
+<div layout:fragment="content">
+    <div id="content" class="app-content">
+
+        <div class="container mt-3">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2>
+                        <i class="fas fa-user-cog"></i>
+                        <span th:text="${user.id == null ? 'Add New User' : 'Edit User'}"></span>
+                    </h2>
+                </div>
+                <div class="col text-end">
+                    <a th:href="@{/admin/users}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to List
+                    </a>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form th:action="@{/admin/users/save}" th:object="${user}" method="post">
+                        <input type="hidden" th:field="*{id}"/>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Username</label>
+                            <input type="text" class="form-control" th:field="*{username}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Full Name</label>
+                            <input type="text" class="form-control" th:field="*{fullname}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Email</label>
+                            <input type="email" class="form-control" th:field="*{email}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Password</label>
+                            <input type="password" class="form-control" th:field="*{password}"
+                                   th:placeholder="${user.id == null ? 'Enter password' : 'Leave blank to keep existing'}">
+                            <div class="form-text text-muted" th:if="${user.id != null}">
+                                Leave blank to keep existing password.
+                            </div>
+                        </div>
+
+                        <!-- Roles Selection -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Assign Roles</label>
+                            <select name="roleIds" class="form-select" multiple size="5">
+                                <option th:each="role : ${rolesList}"
+                                        th:value="${role.id}"
+                                        th:text="${role.name}"
+                                        th:selected="${user.roles != null and user.roles.contains(role)}">
+                                </option>
+                            </select>
+                            <div class="form-text text-muted">
+                                Hold Ctrl (Windows) or Cmd (Mac) to select multiple roles.
+                            </div>
+                        </div>
+
+                        <!-- Active Status -->
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" th:field="*{enabled}">
+                            <label class="form-check-label">Active</label>
+                        </div>
+
+                        <!-- NEW: Approve Permission -->
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="canApprove" name="canApprove"
+                                   th:checked="${user.canApprove}">
+                            <label class="form-check-label" for="canApprove">
+                                <i class="fas fa-check-circle text-success"></i> Can Approve
+                            </label>
+                            <div class="form-text text-muted">
+                                Allow this user to approve records in the system.
+                            </div>
+                        </div>
+
+                        <!-- NEW: Reject Permission -->
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="canReject" name="canReject"
+                                   th:checked="${user.canReject}">
+                            <label class="form-check-label" for="canReject">
+                                <i class="fas fa-times-circle text-danger"></i> Can Reject
+                            </label>
+                            <div class="form-text text-muted">
+                                Allow this user to reject records in the system.
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                        <a th:href="@{/admin/users}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

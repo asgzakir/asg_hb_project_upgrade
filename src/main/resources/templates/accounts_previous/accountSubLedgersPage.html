@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title layout:fragment="title">Account Sub Ledger Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .pagination-info {
+            color: #666;
+            font-size: 14px;
+        }
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .page-size-selector select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .pagination {
+            margin: 0;
+        }
+        .pagination .page-link {
+            color: #348fe2;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            margin: 0 2px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .pagination .page-link:hover {
+            background-color: #348fe2;
+            color: white;
+            border-color: #348fe2;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #348fe2;
+            border-color: #348fe2;
+            color: white;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #ccc;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div id="content" class="app-content">
+        <!-- BEGIN breadcrumb -->
+        <ol class="breadcrumb float-xl-end">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i> Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/accounts}">Accounts</a></li>
+            <li class="breadcrumb-item active">Account Sub Ledgers</li>
+        </ol>
+        <!-- END breadcrumb -->
+
+        <h1 class="page-header">Account Sub Ledger Management</h1>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="panel panel-inverse" data-sortable-id="table-basic-5">
+                    <!-- BEGIN panel-heading -->
+                    <div class="panel-heading ui-sortable-handle">
+                        <h4 class="panel-title">Account Sub Ledger List</h4>
+                        <div class="panel-heading-btn">
+                            <!-- Only show Add button if user has CREATE permission -->
+                            <button th:if="${permissions.canCreate}"
+                                    class="btn btn-primary btn-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#subLedgerModal"
+                                    onclick="openCreateModal()">
+                                <i class="fas fa-plus"></i> Add New Sub Ledger
+                            </button>
+                        </div>
+                    </div>
+                    <!-- END panel-heading -->
+
+                    <!-- BEGIN panel-body -->
+                    <div class="panel-body">
+                        <!-- Alert Messages -->
+                        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+                            <span th:text="${successMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <span th:text="${errorMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+
+                        <!-- BEGIN table-responsive -->
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0 align-middle">
+                                <thead>
+                                <tr>
+                                    <th width="5%">Code</th>
+                                    <th width="8%">Ledger Type</th>
+                                    <th width="8%">Ledger</th>
+                                    <th width="10%">Name</th>
+                                    <th width="10%">Name (Bangla)</th>
+                                    <th width="7%">Customer</th>
+                                    <th width="7%">Division</th>
+                                    <th width="7%">Area</th>
+                                    <th width="7%">Market</th>
+                                    <th width="6%">Approval</th>
+                                    <th width="5%">Status</th>
+                                    <th width="20%" style="text-align: right">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${subLedgerPage == null || subLedgerPage.content.isEmpty()}">
+                                    <td colspan="12" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                        No sub ledgers found.
+                                        <span th:if="${permissions.canCreate}">Click "Add New Sub Ledger" to create one.</span>
+                                    </td>
+                                </tr>
+                                <tr th:each="subLedger : ${subLedgerPage.content}">
+                                    <td th:text="${subLedger.code}"></td>
+                                    <td th:text="${subLedger.ledgerTypeName}"></td>
+                                    <td th:text="${subLedger.ledgerName}"></td>
+                                    <td th:text="${subLedger.name}"></td>
+                                    <td th:text="${subLedger.nameBangla}"></td>
+                                    <td th:text="${subLedger.customerName}"></td>
+                                    <td th:text="${subLedger.divisionName}"></td>
+                                    <td th:text="${subLedger.areaName}"></td>
+                                    <td th:text="${subLedger.marketName}"></td>
+                                    <td>
+                                        <span th:if="${subLedger.approvedStatus?.name() == 'PROGRESS'}" class="badge bg-warning">Progress</span>
+                                        <span th:if="${subLedger.approvedStatus?.name() == 'APPROVED'}" class="badge bg-success">Approved</span>
+                                        <span th:if="${subLedger.approvedStatus?.name() == 'REJECTED'}" class="badge bg-danger">Rejected</span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${subLedger.status}" class="badge bg-success">Active</span>
+                                        <span th:unless="${subLedger.status}" class="badge bg-danger">Inactive</span>
+                                    </td>
+                                    <td style="text-align: right; white-space: nowrap;">
+
+                                        <!-- Only show Approve button if user has canApprove permission and status is PROGRESS -->
+                                        <button th:if="${canApprove && subLedger.approvedStatus?.name() == 'PROGRESS'}"
+                                                class="btn btn-sm btn-success me-1"
+                                                onclick="approveSubLedger(this)"
+                                                th:attr="data-id=${subLedger.id}">
+                                            <i class="fas fa-check"></i> Approve
+                                        </button>
+
+                                        <!-- Only show Reject button if user has canReject permission and status is PROGRESS -->
+                                        <button th:if="${canReject && subLedger.approvedStatus?.name() == 'PROGRESS'}"
+                                                class="btn btn-sm btn-danger me-1"
+                                                onclick="rejectSubLedger(this)"
+                                                th:attr="data-id=${subLedger.id}">
+                                            <i class="fas fa-times"></i> Reject
+                                        </button>
+
+                                        <!-- Only show Edit button if user has EDIT permission -->
+                                        <button th:if="${permissions.canEdit}"
+                                                class="btn btn-sm btn-warning me-1"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#subLedgerModal"
+                                                th:attr="data-id=${subLedger.id},
+                                                         data-code=${subLedger.code},
+                                                         data-ledger-type-id=${subLedger.ledgerTypeId},
+                                                         data-gl-type-id=${subLedger.glTypeId},
+                                                         data-group-id=${subLedger.groupId},
+                                                         data-sub-group-id=${subLedger.subGroupId},
+                                                         data-ledger-id=${subLedger.ledgerId},
+                                                         data-name=${subLedger.name},
+                                                         data-bangla=${subLedger.nameBangla},
+                                                         data-customer-id=${subLedger.customerId},
+                                                         data-division-id=${subLedger.divisionId},
+                                                         data-area-id=${subLedger.areaId},
+                                                         data-market-id=${subLedger.marketId},
+                                                         data-status=${subLedger.status}"
+                                                onclick="openEditModal(this)">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </button>
+
+                                        <!-- Only show Delete button if user has DELETE permission -->
+                                        <a th:if="${permissions.canDelete}"
+                                           th:href="@{/accounts/sub-ledgers/delete/{id}(id=${subLedger.id}, page=${currentPage}, size=${pageSize})}"
+                                           class="btn btn-sm btn-danger"
+                                           onclick="return confirm('Are you sure you want to delete this sub ledger?')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </a>
+
+                                        <!-- Show message if user has no edit/delete/approve/reject permissions -->
+                                        <span th:if="${!permissions.canEdit && !permissions.canDelete && !canApprove && !canReject}"
+                                              class="text-muted small">
+                                            <i class="fas fa-lock"></i> No actions available
+                                        </span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- END table-responsive -->
+
+                        <!-- BEGIN pagination -->
+                        <div class="pagination-container" th:if="${subLedgerPage != null && !subLedgerPage.content.isEmpty()}">
+                            <div class="pagination-info">
+                                Showing <strong th:text="${subLedgerPage.numberOfElements}"></strong> of
+                                <strong th:text="${totalElements}"></strong> entries
+                            </div>
+
+                            <div class="pagination-controls">
+                                <!-- Page size selector -->
+                                <div class="page-size-selector">
+                                    <label for="pageSize">Show:</label>
+                                    <select id="pageSize" onchange="changePageSize(this.value)">
+                                        <option value="5" th:selected="${pageSize == 5}">5</option>
+                                        <option value="10" th:selected="${pageSize == 10}">10</option>
+                                        <option value="25" th:selected="${pageSize == 25}">25</option>
+                                        <option value="50" th:selected="${pageSize == 50}">50</option>
+                                        <option value="100" th:selected="${pageSize == 100}">100</option>
+                                    </select>
+                                </div>
+
+                                <!-- Pagination buttons -->
+                                <nav aria-label="Page navigation">
+                                    <ul class="pagination">
+                                        <!-- First page -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link" th:href="@{/accounts/sub-ledgers(page=0, size=${pageSize})}" aria-label="First">
+                                                <i class="fas fa-angle-double-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Previous page -->
+                                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                            <a class="page-link" th:href="@{/accounts/sub-ledgers(page=${currentPage - 1}, size=${pageSize})}" aria-label="Previous">
+                                                <i class="fas fa-angle-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Page numbers -->
+                                        <li class="page-item"
+                                            th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}"
+                                            th:if="${pageNum >= (currentPage - 2) && pageNum <= (currentPage + 2)}"
+                                            th:classappend="${pageNum == currentPage} ? 'active'">
+                                            <a class="page-link" th:href="@{/accounts/sub-ledgers(page=${pageNum}, size=${pageSize})}" th:text="${pageNum + 1}"></a>
+                                        </li>
+
+                                        <!-- Next page -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link" th:href="@{/accounts/sub-ledgers(page=${currentPage + 1}, size=${pageSize})}" aria-label="Next">
+                                                <i class="fas fa-angle-right"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Last page -->
+                                        <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                            <a class="page-link" th:href="@{/accounts/sub-ledgers(page=${totalPages - 1}, size=${pageSize})}" aria-label="Last">
+                                                <i class="fas fa-angle-double-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                        <!-- END pagination -->
+                    </div>
+                    <!-- END panel-body -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sub Ledger Modal - Only render if user has CREATE or EDIT permission -->
+    <div th:if="${permissions.canCreate || permissions.canEdit}"
+         class="modal fade"
+         id="subLedgerModal"
+         tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <form th:action="@{/accounts/sub-ledgers/save}" method="post" id="subLedgerForm">
+                    <input type="hidden" name="page" th:value="${currentPage}">
+                    <input type="hidden" name="size" th:value="${pageSize}">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="subLedgerModalLabel">Add Account Sub Ledger</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="id" id="id"/>
+                        <!-- Hidden input for status to ensure it's always submitted -->
+                        <input type="hidden" name="status" id="statusHidden" value="true">
+
+                        <div class="row" id="codeRow" style="display: none;">
+                            <div class="col-md-12 mb-3">
+                                <label for="code" class="form-label">Code</label>
+                                <input type="text" class="form-control" id="code" name="code" readonly style="background-color: #e9ecef;">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="ledgerTypeId" class="form-label">Ledger Type *</label>
+                                <select class="form-select" id="ledgerTypeId" name="ledgerTypeId" required onchange="loadGroupsByLedgerType()">
+                                    <option value="">Select Ledger Type</option>
+                                    <option th:each="type : ${ledgerTypes}"
+                                            th:value="${type.id}"
+                                            th:text="${type.name}"></option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="glTypeId" class="form-label">GL Type</label>
+                                <select class="form-select" id="glTypeId" name="glTypeId">
+                                    <option value="">Select GL Type</option>
+                                    <option th:each="glType : ${glTypes}"
+                                            th:value="${glType.id}"
+                                            th:text="${glType.name}"></option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="groupId" class="form-label">Group *</label>
+                                <select class="form-select" id="groupId" name="groupId" required disabled onchange="loadSubGroupsByGroup()">
+                                    <option value="">Select Group</option>
+                                    <option th:each="group : ${groups}"
+                                            th:value="${group.id}"
+                                            th:text="${group.name}"
+                                            th:attr="data-ledger-type-id=${group.ledgerTypeId}"></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="subGroupId" class="form-label">Sub Group *</label>
+                                <select class="form-select" id="subGroupId" name="subGroupId" required disabled onchange="loadLedgersBySubGroup()">
+                                    <option value="">Select Sub Group</option>
+                                    <option th:each="subGroup : ${subGroups}"
+                                            th:value="${subGroup.id}"
+                                            th:text="${subGroup.name}"
+                                            th:attr="data-group-id=${subGroup.groupId}"></option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="ledgerId" class="form-label">Ledger *</label>
+                                <select class="form-select" id="ledgerId" name="ledgerId" required disabled>
+                                    <option value="">Select Ledger</option>
+                                    <option th:each="ledger : ${ledgers}"
+                                            th:value="${ledger.id}"
+                                            th:text="${ledger.name}"
+                                            th:attr="data-sub-group-id=${ledger.subGroupId}"></option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="customerId" class="form-label">Customer</label>
+                                <select class="form-select" id="customerId" name="customerId">
+                                    <option value="">Select Customer</option>
+                                    <option th:each="customer : ${customers}"
+                                            th:value="${customer.id}"
+                                            th:text="${customer.businessName}"></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="name" class="form-label">Name *</label>
+                                <input type="text" class="form-control" id="name" name="name" required maxlength="100">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="nameBangla" class="form-label">Name (Bangla)</label>
+                                <input type="text" class="form-control" id="nameBangla" name="nameBangla" maxlength="100">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="divisionId" class="form-label">Division</label>
+                                <select class="form-select" id="divisionId" name="divisionId" onchange="loadAreasByDivision()">
+                                    <option value="">Select Division</option>
+                                    <option th:each="division : ${divisions}"
+                                            th:value="${division.id}"
+                                            th:text="${division.name}"></option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="areaId" class="form-label">Area</label>
+                                <select class="form-select" id="areaId" name="areaId" disabled onchange="loadMarketsByArea()">
+                                    <option value="">Select Area</option>
+                                    <option th:each="area : ${areas}"
+                                            th:value="${area.id}"
+                                            th:text="${area.name}"
+                                            th:attr="data-division-id=${area.divisionId}"></option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="marketId" class="form-label">Market</label>
+                                <select class="form-select" id="marketId" name="marketId" disabled>
+                                    <option value="">Select Market</option>
+                                    <option th:each="market : ${markets}"
+                                            th:value="${market.id}"
+                                            th:text="${market.name}"
+                                            th:attr="data-area-id=${market.areaId}"></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="statusCheckbox" checked
+                                           onchange="document.getElementById('statusHidden').value = this.checked ? 'true' : 'false'">
+                                    <label class="form-check-label" for="statusCheckbox">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden forms for approval actions -->
+    <form id="approveForm" th:action="@{/accounts/sub-ledgers/approve/}" method="post" style="display:none;">
+        <input type="hidden" name="page" th:value="${currentPage}">
+        <input type="hidden" name="size" th:value="${pageSize}">
+    </form>
+    <form id="rejectForm" th:action="@{/accounts/sub-ledgers/reject/}" method="post" style="display:none;">
+        <input type="hidden" name="page" th:value="${currentPage}">
+        <input type="hidden" name="size" th:value="${pageSize}">
+    </form>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var canCreate = /*[[${permissions.canCreate}]]*/ false;
+        var canEdit = /*[[${permissions.canEdit}]]*/ false;
+        var canApprove = /*[[${canApprove}]]*/ false;
+        var canReject = /*[[${canReject}]]*/ false;
+        var currentPage = /*[[${currentPage}]]*/ 0;
+        var pageSize = /*[[${pageSize}]]*/ 10;
+
+        function openCreateModal() {
+            if (!canCreate) {
+                alert('You do not have permission to create sub ledgers.');
+                return;
+            }
+
+            document.getElementById('subLedgerModalLabel').textContent = 'Add Account Sub Ledger';
+            document.getElementById('subLedgerForm').reset();
+            document.getElementById('id').value = '';
+            document.getElementById('statusCheckbox').checked = true;
+            document.getElementById('statusHidden').value = 'true';
+
+            // Set current page and size in form
+            document.querySelector('input[name="page"]').value = currentPage;
+            document.querySelector('input[name="size"]').value = pageSize;
+
+            // Disable cascading dropdowns
+            document.getElementById('groupId').disabled = true;
+            document.getElementById('subGroupId').disabled = true;
+            document.getElementById('ledgerId').disabled = true;
+            document.getElementById('areaId').disabled = true;
+            document.getElementById('marketId').disabled = true;
+
+            // Hide code field for create mode
+            document.getElementById('codeRow').style.display = 'none';
+            document.getElementById('code').removeAttribute('required');
+
+            filterGroupsByLedgerType();
+            filterSubGroupsByGroup();
+            filterLedgersBySubGroup();
+            filterAreasByDivision();
+            filterMarketsByArea();
+        }
+
+        function openEditModal(button) {
+            if (!canEdit) {
+                alert('You do not have permission to edit sub ledgers.');
+                return;
+            }
+
+            var id = button.getAttribute('data-id');
+            var code = button.getAttribute('data-code');
+            var ledgerTypeId = button.getAttribute('data-ledger-type-id');
+            var glTypeId = button.getAttribute('data-gl-type-id');
+            var groupId = button.getAttribute('data-group-id');
+            var subGroupId = button.getAttribute('data-sub-group-id');
+            var ledgerId = button.getAttribute('data-ledger-id');
+            var name = button.getAttribute('data-name');
+            var bangla = button.getAttribute('data-bangla');
+            var customerId = button.getAttribute('data-customer-id');
+            var divisionId = button.getAttribute('data-division-id');
+            var areaId = button.getAttribute('data-area-id');
+            var marketId = button.getAttribute('data-market-id');
+            var status = button.getAttribute('data-status') === 'true';
+
+            document.getElementById('subLedgerModalLabel').textContent = 'Edit Account Sub Ledger';
+            document.getElementById('id').value = id;
+            document.getElementById('name').value = name;
+            document.getElementById('nameBangla').value = bangla || '';
+            document.getElementById('statusCheckbox').checked = status;
+            document.getElementById('statusHidden').value = status.toString();
+
+            // Set current page and size in form
+            document.querySelector('input[name="page"]').value = currentPage;
+            document.querySelector('input[name="size"]').value = pageSize;
+
+            // Show code field for edit mode
+            document.getElementById('codeRow').style.display = 'block';
+            document.getElementById('code').value = code;
+            document.getElementById('code').removeAttribute('required');
+
+            // Set values for all fields
+            document.getElementById('ledgerTypeId').value = ledgerTypeId;
+            document.getElementById('glTypeId').value = glTypeId || '';
+            document.getElementById('customerId').value = customerId || '';
+            document.getElementById('divisionId').value = divisionId || '';
+
+            // Enable and filter cascading dropdowns - Ledger hierarchy
+            document.getElementById('groupId').disabled = false;
+            filterGroupsByLedgerType();
+            document.getElementById('groupId').value = groupId;
+
+            document.getElementById('subGroupId').disabled = false;
+            filterSubGroupsByGroup();
+            document.getElementById('subGroupId').value = subGroupId;
+
+            document.getElementById('ledgerId').disabled = false;
+            filterLedgersBySubGroup();
+            document.getElementById('ledgerId').value = ledgerId;
+
+            // Enable and filter cascading dropdowns - Location hierarchy
+            if (divisionId) {
+                document.getElementById('areaId').disabled = false;
+                filterAreasByDivision();
+                document.getElementById('areaId').value = areaId || '';
+
+                if (areaId) {
+                    document.getElementById('marketId').disabled = false;
+                    filterMarketsByArea();
+                    document.getElementById('marketId').value = marketId || '';
+                }
+            }
+        }
+
+        function loadGroupsByLedgerType() {
+            const ledgerTypeId = document.getElementById('ledgerTypeId').value;
+            const groupSelect = document.getElementById('groupId');
+            const subGroupSelect = document.getElementById('subGroupId');
+            const ledgerSelect = document.getElementById('ledgerId');
+
+            if (ledgerTypeId === '') {
+                groupSelect.disabled = true;
+                groupSelect.value = '';
+                subGroupSelect.disabled = true;
+                subGroupSelect.value = '';
+                ledgerSelect.disabled = true;
+                ledgerSelect.value = '';
+            } else {
+                groupSelect.disabled = false;
+            }
+
+            filterGroupsByLedgerType();
+
+            // Reset dependent dropdowns
+            subGroupSelect.disabled = true;
+            subGroupSelect.value = '';
+            ledgerSelect.disabled = true;
+            ledgerSelect.value = '';
+        }
+
+        function loadSubGroupsByGroup() {
+            const groupId = document.getElementById('groupId').value;
+            const subGroupSelect = document.getElementById('subGroupId');
+            const ledgerSelect = document.getElementById('ledgerId');
+
+            if (groupId === '') {
+                subGroupSelect.disabled = true;
+                subGroupSelect.value = '';
+                ledgerSelect.disabled = true;
+                ledgerSelect.value = '';
+            } else {
+                subGroupSelect.disabled = false;
+            }
+
+            filterSubGroupsByGroup();
+
+            // Reset dependent dropdowns
+            ledgerSelect.disabled = true;
+            ledgerSelect.value = '';
+        }
+
+        function loadLedgersBySubGroup() {
+            const subGroupId = document.getElementById('subGroupId').value;
+            const ledgerSelect = document.getElementById('ledgerId');
+
+            if (subGroupId === '') {
+                ledgerSelect.disabled = true;
+                ledgerSelect.value = '';
+            } else {
+                ledgerSelect.disabled = false;
+            }
+
+            filterLedgersBySubGroup();
+        }
+
+        function loadAreasByDivision() {
+            const divisionId = document.getElementById('divisionId').value;
+            const areaSelect = document.getElementById('areaId');
+            const marketSelect = document.getElementById('marketId');
+
+            if (divisionId === '') {
+                areaSelect.disabled = true;
+                areaSelect.value = '';
+                marketSelect.disabled = true;
+                marketSelect.value = '';
+            } else {
+                areaSelect.disabled = false;
+            }
+
+            filterAreasByDivision();
+
+            // Reset dependent dropdown
+            marketSelect.disabled = true;
+            marketSelect.value = '';
+        }
+
+        function loadMarketsByArea() {
+            const areaId = document.getElementById('areaId').value;
+            const marketSelect = document.getElementById('marketId');
+
+            if (areaId === '') {
+                marketSelect.disabled = true;
+                marketSelect.value = '';
+            } else {
+                marketSelect.disabled = false;
+            }
+
+            filterMarketsByArea();
+        }
+
+        function filterGroupsByLedgerType() {
+            const ledgerTypeId = document.getElementById('ledgerTypeId').value;
+            const groupSelect = document.getElementById('groupId');
+            const options = groupSelect.querySelectorAll('option');
+
+            groupSelect.value = '';
+
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                    return;
+                }
+
+                const optionLedgerTypeId = option.getAttribute('data-ledger-type-id');
+                if (ledgerTypeId === '' || optionLedgerTypeId === ledgerTypeId) {
+                    option.style.display = 'block';
+                } else {
+                    option.style.display = 'none';
+                }
+            });
+        }
+
+        function filterSubGroupsByGroup() {
+            const groupId = document.getElementById('groupId').value;
+            const subGroupSelect = document.getElementById('subGroupId');
+            const options = subGroupSelect.querySelectorAll('option');
+
+            subGroupSelect.value = '';
+
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                    return;
+                }
+
+                const optionGroupId = option.getAttribute('data-group-id');
+                if (groupId === '' || optionGroupId === groupId) {
+                    option.style.display = 'block';
+                } else {
+                    option.style.display = 'none';
+                }
+            });
+        }
+
+        function filterLedgersBySubGroup() {
+            const subGroupId = document.getElementById('subGroupId').value;
+            const ledgerSelect = document.getElementById('ledgerId');
+            const options = ledgerSelect.querySelectorAll('option');
+
+            ledgerSelect.value = '';
+
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                    return;
+                }
+
+                const optionSubGroupId = option.getAttribute('data-sub-group-id');
+                if (subGroupId === '' || optionSubGroupId === subGroupId) {
+                    option.style.display = 'block';
+                } else {
+                    option.style.display = 'none';
+                }
+            });
+        }
+
+        function filterAreasByDivision() {
+            const divisionId = document.getElementById('divisionId').value;
+            const areaSelect = document.getElementById('areaId');
+            const options = areaSelect.querySelectorAll('option');
+
+            areaSelect.value = '';
+
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                    return;
+                }
+
+                const optionDivisionId = option.getAttribute('data-division-id');
+                if (divisionId === '' || optionDivisionId === divisionId) {
+                    option.style.display = 'block';
+                } else {
+                    option.style.display = 'none';
+                }
+            });
+        }
+
+        function filterMarketsByArea() {
+            const areaId = document.getElementById('areaId').value;
+            const marketSelect = document.getElementById('marketId');
+            const options = marketSelect.querySelectorAll('option');
+
+            marketSelect.value = '';
+
+            options.forEach(option => {
+                if (option.value === '') {
+                    option.style.display = 'block';
+                    return;
+                }
+
+                const optionAreaId = option.getAttribute('data-area-id');
+                if (areaId === '' || optionAreaId === areaId) {
+                    option.style.display = 'block';
+                } else {
+                    option.style.display = 'none';
+                }
+            });
+        }
+
+        function approveSubLedger(button) {
+            if (!canApprove) {
+                alert('You do not have permission to approve sub ledgers.');
+                return;
+            }
+
+            if (confirm('Are you sure you want to approve this sub ledger?')) {
+                var id = button.getAttribute('data-id');
+                var form = document.getElementById('approveForm');
+                form.action = '/accounts/sub-ledgers/approve/' + id;
+                form.submit();
+            }
+        }
+
+        function rejectSubLedger(button) {
+            if (!canReject) {
+                alert('You do not have permission to reject sub ledgers.');
+                return;
+            }
+
+            if (confirm('Are you sure you want to reject this sub ledger?')) {
+                var id = button.getAttribute('data-id');
+                var form = document.getElementById('rejectForm');
+                form.action = '/accounts/sub-ledgers/reject/' + id;
+                form.submit();
+            }
+        }
+
+        function changePageSize(newSize) {
+            window.location.href = '/accounts/sub-ledgers?page=0&size=' + newSize;
+        }
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>
